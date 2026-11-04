@@ -26,6 +26,9 @@ set.
   records roadmap 1.1.4's completed ratification: the seven-tool release-0.1
   selection in ADR 016, its deliberate rejection contracts, and the
   verification handoffs to the runtime slices.
+- [Source-health foundation plan](execplans/1-1-5-confirm-source-health-foundation.md)
+  proposes the roadmap 1.1.5 observation, freshness, tenant, and health-report
+  contracts, with verification handoffs; execution awaits approval.
 - [Users' guide](users-guide.md) explains how to use Memoryd, the planned local
   safety defaults for workspace identity, redaction, and purge, the planned
   conversation-ingestion behaviour, the planned MCP tool surface, and its
