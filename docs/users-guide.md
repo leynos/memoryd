@@ -214,6 +214,76 @@ Purged evidence is fenced from re-collection by the tombstone described in
 [Purging a workspace](#purging-a-workspace); ingestion does not reopen a purged
 scope.
 
+## MCP tool surface (planned)
+
+The first public MCP contract is accepted in
+[ADR 016](adrs/adr-0016-minimum-public-mcp-tool-set.md). It is **not yet
+implemented**: the current binary is an application stub with no MCP server, so
+no tool below can be called yet. This section describes the surface to expect
+when the runtime slices for roadmap 2.2.5, 2.4.2, 3.2.2, 3.2.3, and 3.3.1 land.
+
+Release 0.1 exposes seven tools.
+
+| Tool                    | Access | What it will do                                                                     |
+| ----------------------- | ------ | ----------------------------------------------------------------------------------- |
+| `memory_store`          | Write  | Store curated memory with links to the evidence that supports it.                   |
+| `memory_recall`         | Read   | Return a bounded `flat_v1` context pack with evidence and selection diagnostics.    |
+| `memory_retract`        | Write  | Withdraw curated memory from default recall while preserving its history.           |
+| `memory_sessions`       | Read   | Browse ingested sessions by provider, workspace, model, branch, and time.           |
+| `memory_import_session` | Write  | Import one explicitly named transcript inside a configured root.                    |
+| `memory_explain`        | Read   | Explain a stored memory or a recall selection with its evidence and filter reasons. |
+| `memory_health`         | Read   | Report daemon, configured dependency, collector, source, and projection health.     |
+
+*Table 1: Planned release-0.1 MCP tools.*
+
+`memory_profile` is deliberately not part of release 0.1. Profiles depend on
+graph-backed promotion, which arrives with roadmap 5.2.3. Themes, graph facts,
+episodes, hierarchical recall, and post-1.0 epistemic-health reports are also
+later features, and their absence does not make a release-0.1 deployment
+incomplete.
+
+### Read-only mode
+
+A server started in read-only mode lists and accepts only the four reads:
+recall, sessions, explain, and health. It does not list or run the three
+writes, and it does not list `memory_profile`. The daemon enforces
+authorization independently, so a client that calls a write without listing
+tools first is refused as well; skipping discovery never grants access.
+
+### Refusals and errors
+
+A tool name that the server did not advertise, including `memory_profile` and a
+write hidden by read-only mode, is refused as an unknown tool: the call does
+not run, and nothing is stored or retracted. An advertised tool that cannot
+complete the request returns a tool error with a safe explanation instead.
+Examples include retracting a target kind this release does not support,
+importing a path outside every configured root, or asking recall for a profile
+other than `flat_v1`. A malformed request is rejected by the protocol before
+any use case runs.
+
+Error messages do not reveal tenant identities, local file paths, raw
+transcript text, or backend diagnostics. Retraction is a logical withdrawal for
+recall, not an irreversible purge; permanent deletion keeps the separate
+confirmation and backup requirements described in
+[Purging a workspace](#purging-a-workspace).
+
+### Import limits
+
+`memory_import_session` imports one source named inside a configured root. It
+does not read arbitrary filesystem paths, does not browse the filesystem, and
+does not expose transcript files to the client. Imports run through the same
+canonical ingestion, redaction, and idempotency path as collector ingestion, so
+importing the same source twice does not create duplicate evidence.
+
+### Health during dependency outages
+
+Health is a successful query even when a configured dependency is degraded. A
+`memory_health` call can report an unavailable Qdrant, Ollama, or other
+configured service without failing, because the report distinguishes a
+component that is not configured from one that has failed. Absent graph or
+theme services are reported as not configured, never as a startup requirement
+or as working functionality.
+
 ## Generated Tooling
 
 Generated projects use Rust 2024, a pinned nightly toolchain, strict lint

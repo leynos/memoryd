@@ -28,11 +28,13 @@ set.
   verification handoffs to the runtime slices.
 - [Users' guide](users-guide.md) explains how to use Memoryd, the planned local
   safety defaults for workspace identity, redaction, and purge, the planned
-  conversation-ingestion behaviour, and its public build and test commands.
+  conversation-ingestion behaviour, the planned MCP tool surface, and its
+  public build and test commands.
 - [Developers' guide](developers-guide.md) explains the local workflow and
   implementation tooling for contributors, including where the local safety
   policy belongs, the conversation-ingestion producer mappings and fixture
-  obligations, and the proof-to-test handoffs that implement them.
+  obligations, the MCP tool-surface catalogue and refusal contract, and the
+  proof-to-test handoffs that implement them.
 - [Repository layout](repository-layout.md) explains Memoryd's top-level files,
   directories, and ownership boundaries.
 - [Documentation style guide](documentation-style-guide.md) defines the

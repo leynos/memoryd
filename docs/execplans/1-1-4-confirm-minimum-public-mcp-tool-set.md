@@ -95,7 +95,12 @@ boundary. Do not select an MCP SDK in this decision task.
   passed sequentially: `make fmt`, `make check-fmt`, `make markdownlint`,
   `make nixie`, `make lint`, and `make test` (150 tests, 0 skipped). Logs are
   `/tmp/{fmt,check-fmt,markdownlint,nixie,lint,test}-memoryd-1-1-4-epm1.out`.
-- [ ] EP-M2: Document conformance cases and verification ownership.
+- [x] (2026-11-28) EP-M2: Developers' guide gains the catalogue model, the
+  independent oracle, worked discovery and refusal examples, the verification
+  owner table, fixture reuse, and the proof/test distinction. Users' guide
+  gains the planned seven-tool surface, read-only behaviour, refusals, import
+  limits, and degraded health. All six gates passed sequentially; the suite
+  again ran 150 tests with 0 skipped. Logs use the `epm2` suffix in `/tmp`.
 - [ ] EP-M3: Reconcile decisions, mark roadmap 1.1.4 done, and deliver.
 
 ## Surprises & discoveries
