@@ -212,12 +212,13 @@ from discovery; the call fails and health reports the degradation.
 
 An authenticated `tools/call` for a name outside L, including a deferred tool
 or a write hidden by read-only mode, returns a JSON-RPC protocol error with code
-`-32602` and does not invoke a daemon mutation. This follows the MCP tools
-specification's separation of unknown tools as protocol errors from execution
-failures as tool results.[^mcp-tools] No private JSON-RPC error code is
-introduced. Capability changes and `tools/list_changed` handling follow the
-eventual negotiated protocol; this decision does not introduce dynamic
-configuration reload.
+`-32602` and does not invoke a daemon mutation. The message is generic and
+never echoes the requested name, which is caller-controlled data that could be
+a path. This follows the MCP tools specification's separation of unknown tools
+as protocol errors from execution failures as tool results.[^mcp-tools] No
+private JSON-RPC error code is introduced. Capability changes and
+`tools/list_changed` handling follow the eventual negotiated protocol; this
+decision does not introduce dynamic configuration reload.
 
 A recognized, advertised tool whose execution fails returns a tool result with
 `isError: true` and safe semantic details. Arguments that fail the tool's
@@ -324,9 +325,8 @@ crate spine exists in roadmap 1.2.2.
   capability and scope checks authoritative for every call.
 - Import could become arbitrary filesystem access. The configured-root and
   canonical-ingestion requirements keep it application-mediated.
-- Protocol and SDK versions change. This decision records the researched
-  revision and requires the owning runtime slice to recheck it and exercise the
-  real protocol boundary.
+- Protocol and SDK versions change; the owning runtime slice rechecks the
+  researched revision and exercises the real protocol boundary.
 - A documentation decision can be read as shipped behaviour; the Status section
   and users' guide state that nothing is implemented yet.
 

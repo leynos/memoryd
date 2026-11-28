@@ -771,8 +771,8 @@ cases own policy. An independently maintained expected table owns the oracle: a
 test must never calculate its expected set from the production registry, or a
 registry that loses a tool would silently rewrite its own expectation. Shared
 catalogue fixtures live in the future MCP crate, not in a shared utility crate
-for one user. Before extracting a helper or port, repeat the repository sweep
-and record its ownership, call-sites, and composition rules.
+for one user. Before extracting a helper or port, record its ownership and
+call-sites.
 
 Ordering of `tools/list` is not contractual: compare the advertised names as a
 set and assert that each appears exactly once.
@@ -827,9 +827,11 @@ details.
 ### Worked refusal and degradation results
 
 An authenticated `tools/call` for a name outside L returns a JSON-RPC protocol
-error with code `-32602` and invokes no application use case. Use one message
-form for every unadvertised name so a deferred tool is not distinguishable from
-a typo, and introduce no private JSON-RPC error code.
+error with code `-32602` and invokes no application use case. Use one generic
+message form for every unadvertised name so a deferred tool is not
+distinguishable from a typo, and introduce no private JSON-RPC error code.
+Never echo the requested name; it is caller-controlled data that could be a
+path.
 
 ```json
 {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
@@ -838,7 +840,7 @@ a typo, and introduce no private JSON-RPC error code.
 
 ```json
 {"jsonrpc": "2.0", "id": 3,
- "error": {"code": -32602, "message": "Unknown tool: memory_profile"}}
+ "error": {"code": -32602, "message": "Unknown tool"}}
 ```
 
 A read-only server refuses a write the same way, whether or not the client
@@ -852,7 +854,7 @@ dispatched it; refusing at the catalogue prevents the dispatch entirely.
 
 ```json
 {"jsonrpc": "2.0", "id": 4,
- "error": {"code": -32602, "message": "Unknown tool: memory_store"}}
+ "error": {"code": -32602, "message": "Unknown tool"}}
 ```
 
 An unknown name is refused identically.
@@ -864,7 +866,7 @@ An unknown name is refused identically.
 
 ```json
 {"jsonrpc": "2.0", "id": 5,
- "error": {"code": -32602, "message": "Unknown tool: memory_unknown"}}
+ "error": {"code": -32602, "message": "Unknown tool"}}
 ```
 
 A recognized, advertised tool whose execution fails returns a tool result with
@@ -1004,8 +1006,7 @@ Repeating the identical import is idempotent on acceptance effects, as ADR 007
 requires for an identical push request identity; the retry adds no evidence and
 no cursor transition.
 
-Opposite each witness, the matching negative case must fail without a mutation,
-or prove isolation without exposing foreign data:
+Each witness's negative case must fail without a mutation or prove isolation:
 
 - `memory_store`: a principal without `memory.write_curated` is refused, and a
   store whose argument shape fails the input schema returns an input-validation
@@ -1063,9 +1064,9 @@ fields. Snapshots supplement semantic assertions; they do not replace them.
 ### External client evidence
 
 The local `mcp` 0.6.2 client and `mcp-tester` 0.8.0 crate can act as the real
-MCP client once a server exists, but neither is a dependency or gate here and
-neither can run without a server. The ExecPlan records their configuration and
-limits; adopting either belongs to the MCP crate owner in 1.2.2 onwards.
+MCP client once a server exists; neither is a dependency or gate here. The
+ExecPlan records their configuration and limits, and adopting either belongs to
+the MCP crate owner in 1.2.2 onwards.
 
 ## CodeScene coverage and the CV-005 contract
 

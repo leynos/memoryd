@@ -253,11 +253,11 @@ tools first is refused as well; skipping discovery never grants access.
 ### Refusals and errors
 
 A tool name the server did not advertise, including `memory_profile` and a
-write hidden by read-only mode, is refused as unknown: nothing runs or is
-stored. An advertised tool that cannot complete the request returns a tool
-error, as when retracting an unsupported target kind, importing outside every
-configured root, asking for a non-`flat_v1` profile, or supplying an argument
-that fails the tool's input schema. The protocol-error cases are an
+write hidden by read-only mode, is refused as unknown with a generic message:
+nothing runs or is stored. An advertised tool that cannot complete the request
+returns a tool error, as when retracting an unsupported target kind, importing
+outside every configured root, asking for a non-`flat_v1` profile, or supplying
+an argument that fails the tool's input schema. The protocol-error cases are an
 unadvertised name and a malformed request such as a call with no tool name; an
 argument-schema failure is not one.
 
@@ -280,11 +280,10 @@ reusing it with different content is a conflict rather than an overwrite.
 
 ### Health during dependency outages
 
-Health succeeds even when a configured dependency is degraded: a
-`memory_health` call reports an unavailable Qdrant or Ollama without failing,
-and distinguishes a component that is not configured from one that has failed.
-Absent graph or theme services are reported as not configured, never as a
-startup requirement or as working functionality.
+Health succeeds when a configured dependency is degraded: a `memory_health`
+call reports an unavailable Qdrant or Ollama without failing and distinguishes
+not-configured from failed. Absent graph or theme services are reported as not
+configured, never as a startup requirement or as working functionality.
 
 ## Generated Tooling
 

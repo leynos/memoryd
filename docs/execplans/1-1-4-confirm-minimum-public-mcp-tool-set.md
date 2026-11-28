@@ -132,7 +132,15 @@ boundary. Do not select an MCP SDK in this decision task.
   operand never reaches application validation, and the guide claimed the
   ExecPlan recorded harness protocol-era support it does not state. The design
   now permits validation without a forbidden read or mutation, and the guide
-  claims only what the ExecPlan records. Follow-up confirmation is pending.
+  claims only what the ExecPlan records. Round e confirmed both corrections.
+- [x] (2026-11-28) Round `execplan-1-1-4-20261128-e` returned a clear
+  whole-plan verdict for head `2a7fc23` at plan blob `e2e440b`, finding no
+  in-scope omission or correctness defect in the documentation.
+- [x] (2026-11-29) Formal review at head `2a7fc23` requested a generic
+  unknown-tool message that does not echo the requested name, and corrected the
+  `mcp --json` claim so scripted refusal checks use a client that exposes the
+  JSON-RPC error. Both are fixed in the follow-up commit; the new head requires
+  its own assessment.
 
 ## Surprises & discoveries
 
@@ -233,6 +241,11 @@ paths.
   may reach application validation, where it must refuse without a forbidden
   read or mutation. This matches the plan's verification preconditions and
   avoids promising that an unsupported operand is a transport-level rejection.
+- 2026-11-29: Make the unknown-tool protocol message generic. The requested name
+  is caller-controlled and could be a local path, so neither the decision nor
+  the worked examples echo it. Also narrow the `mcp --json` claim: a V3 refusal
+  is a JSON-RPC error that `mcp` 0.6.2 reports with exit status 1 and no JSON
+  result on stdout, so scripted refusal checks need a JSON-RPC-exposing client.
 
 ## Outcomes & retrospective
 
@@ -250,6 +263,11 @@ the rebased candidate against main `c6d11ce` runs 107, both with 0 skipped,
 because main changed the test set. The only tooling defect was `mapsplice`
 0.1.0, recorded under Surprises; the roadmap change was made directly and
 touches only 1.1.4.
+
+The whole-plan completeness assessment returned clear at head `2a7fc23`
+(Assessment-ID `execplan-1-1-4-20261128-e`). The subsequent formal review's two
+findings, a generic unknown-tool message and the `mcp --json` limitation, are
+repaired in the final commit, whose assessment is renewed at that head.
 
 Remaining runtime handoffs are explicit: 1.2.2 owns the crate and SDK choice;
 2.2.5 owns import; 2.4.2 owns sessions, health, and the catalogue tests; 3.2.2
@@ -359,17 +377,18 @@ remove implemented tools from discovery; report operation failure and health.
 
 An authenticated `tools/call` for an unadvertised name, including a deferred
 tool or a read-only-hidden write, returns a JSON-RPC protocol error with code
-`-32602` (unsupported/unknown tool). It must not invoke a daemon mutation.
-Distinguish this from a recognized, advertised tool whose execution fails:
-return an MCP tool result with `isError: true` and safe semantic error details,
-for example unsupported target kind, denied import, or dependency unavailable.
-The unsupported-operand execution case presumes a schema-valid request whose
-operand is unavailable in this release. Arguments that fail a tool's declared
-input schema instead return an input-validation result with `isError: true`. A
-malformed request envelope is a protocol error, as is an unadvertised name; an
-argument-schema failure is not, and neither is forced through application
-execution. Exact SDK envelope construction belongs to the runtime adapter, not
-domain interfaces. Do not add a private JSON-RPC error code for deferred names.
+`-32602` (unsupported/unknown tool) and a generic message that does not echo
+the requested name. It must not invoke a daemon mutation. Distinguish this from
+a recognized, advertised tool whose execution fails: return an MCP tool result
+with `isError: true` and safe semantic error details, for example unsupported
+target kind, denied import, or dependency unavailable. The unsupported-operand
+execution case presumes a schema-valid request whose operand is unavailable in
+this release. Arguments that fail a tool's declared input schema instead return
+an input-validation result with `isError: true`. A malformed request envelope
+is a protocol error, as is an unadvertised name; an argument-schema failure is
+not, and neither is forced through application execution. Exact SDK envelope
+construction belongs to the runtime adapter, not domain interfaces. Do not add
+a private JSON-RPC error code for deferred names.
 
 The daemon independently rejects unauthorized writes and tenant/workspace scope
 violations even if a caller bypasses MCP read-only discovery. MCP request
@@ -476,9 +495,12 @@ Neither replaces the repository-owned `rstest`, `proptest`, `rstest-bdd`, or
   under `mcpServers`, in a task-local file selected with `MCP_CONFIG_PATH` so
   the operator's `~/.config/mcp/servers.json` is left untouched.
   `mcp <server> --list` and `mcp <server> --info` observe V1/V2 discovery and
-  input schemas; `mcp <server> <tool> [json]` observes V3 refusal of a deferred
-  or unknown name and a V4 valid call; `--json` gives scriptable output. Use it
-  for manual and scripted smoke evidence.
+  input schemas; `mcp <server> <tool> [json]` observes a V4 valid call. With
+  `--json`, a valid call prints scriptable output for returned results. A V3
+  refusal of a deferred or unknown name is a JSON-RPC `-32602` error: `mcp`
+  0.6.2 exits with status 1 and prints no JSON result to stdout. Scripted
+  refusal checks need a client that exposes the JSON-RPC error. Use `mcp` for
+  manual and scripted smoke evidence of successful calls.
 - [`mcp-tester`][mcp-tester] is a Rust MCP server testing library and
   `mcp-tester` command (0.8.0 at the time of writing). It generates scenario
   files from a server's advertised capabilities, runs them, and carries a
