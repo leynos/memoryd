@@ -1,7 +1,7 @@
 # Confirm the minimum public MCP tool set
 
-Status: APPROVED on 2026-11-28 — documentation milestones EP-M1–EP-M3 are
-authorized; runtime implementation remains out of scope.
+Status: COMPLETE — ratification delivered on 2026-11-28; runtime implementation
+remains out of scope.
 
 This ExecPlan is a living document. Keep Constraints, Tolerances, Risks,
 Progress, Surprises & discoveries, Decision log, Outcomes & retrospective,
@@ -101,7 +101,10 @@ boundary. Do not select an MCP SDK in this decision task.
   gains the planned seven-tool surface, read-only behaviour, refusals, import
   limits, and degraded health. All six gates passed sequentially; the suite
   again ran 150 tests with 0 skipped. Logs use the `epm2` suffix in `/tmp`.
-- [ ] EP-M3: Reconcile decisions, mark roadmap 1.1.4 done, and deliver.
+- [x] (2026-11-28) EP-M3: Reconciled C1–C5 across every changed document and
+  marked roadmap 1.1.4 done with its decision note. All six gates passed
+  sequentially on the final candidate (150 tests, 0 skipped); logs use the
+  `epm3` suffix in `/tmp`. Publication and hosted review are tracked in PR #69.
 
 ## Surprises & discoveries
 
@@ -159,15 +162,37 @@ its references. No unrelated roadmap text changed.
   DRAFT to APPROVED. Approval authorizes the documentation ratification only;
   the runtime handoffs and hosted review obligations remain as recorded in the
   milestones.
+- 2026-11-28: Re-inspect the MCP tools specification and record 2026-07-28 as
+  the researched revision. The `-32602` unknown-tool example and the
+  `isError: true` execution-error rule are unchanged from 2025-11-25, so no
+  decision changes. The runtime slice still selects the SDK and negotiated
+  revision.
+- 2026-11-28: Mark roadmap 1.1.4 done with a direct minimal edit after
+  `mapsplice` 0.1.0 failed or corrupted unrelated formatting. The decision
+  content, status, and links match what the plan specified; only the tool used
+  to apply them changed.
 
 ## Outcomes & retrospective
 
-The draft is prepared, expert-reviewed, and validated. No contract is accepted,
-runtime tool is implemented, or roadmap item completed by this draft. On
-execution, record each milestone's changes, gate evidence, conformance
-findings, and remaining runtime handoffs. Before marking COMPLETE, reconcile
-every discovery with the conformance basis; leave no unaccepted architecture
-deviation hidden in this plan.
+Ratification is complete. ADR 0016 accepts the seven-tool release-0.1 surface
+and the refusal contract. The design, terms of reference, RFC 0005, RFC 0006,
+the documentation index, both guides, and roadmap 1.1.4 now agree with it. No
+runtime tool is implemented, and no runtime owner is marked complete.
+
+The eight-row completeness check passed: three required writes and four
+required reads plus one deferred name partition the eight target-v1 candidates,
+with no name left over. Every gate passed at each milestone: formatting,
+Markdown lint, Mermaid, Rustdoc, Clippy, Whitaker, and the full suite (150
+tests, 0 skipped). The only tooling defect was `mapsplice` 0.1.0, recorded
+under Surprises; the roadmap change was made directly and touches only 1.1.4.
+
+Remaining runtime handoffs are explicit: 1.2.2 owns the crate and SDK choice;
+2.2.5 owns import; 2.4.2 owns sessions, health, and the catalogue tests; 3.2.2
+owns store and recall; 3.2.3 owns explanation; 3.3.1 owns retraction and its
+MCP binding; 3.3.3 owns the release oracle; 5.2.3 owns `memory_profile`. The
+2026-07-28 protocol revision must be rechecked at 1.2.2, and no SDK is selected
+here. There is no unaccepted architecture deviation: the decision preserves
+ADRs 005–007, 013, and 015, and it adds no dependency or runtime behaviour.
 
 ## Context and orientation
 
@@ -188,7 +213,9 @@ The roadmap already assigns manual import to 2.2.5, session/health MCP to
 
 The planning baseline is Git revision
 `088a4faeaa484000f99dbbc69b1abff92b3ebfaa`. References below mean that revision
-unless an approved execution revision is explicitly recorded.
+unless an approved execution revision is explicitly recorded. The approved
+execution baseline is revision `1d16836`, the last planning commit; the
+ratification commits are its descendants.
 
 - C1: [Roadmap](../roadmap.md) §1.1.4 and the phase-3 release checkpoint;
   [terms of reference](../terms-of-reference.md) §§6–9. Complete tool selection
@@ -643,6 +670,14 @@ do not expand implementation scope.
 Revision 2026-11-26: Record `mcp` and `mcp-tester` as available local harnesses
 for runtime V1–V4 evidence. Scope, tool selection, and the approval requirement
 are unchanged.
+
+Execution revision 2026-11-28: Ratify the decision in ADR 0016 and complete
+EP-M1–EP-M3. Reconcile the design, terms of reference, RFCs 0005 and 0006, the
+documentation index, the developers' and users' guides, and roadmap 1.1.4.
+Record the 2026-07-28 MCP specification revision and the `mapsplice` 0.1.0
+defect. Gates ran sequentially per milestone and passed; the suite reports 150
+tests with 0 skipped. No runtime behaviour, dependency, or proof artefact is
+introduced, and no runtime owner is marked complete.
 
 [rfc6]: ../rfcs/rfc-0006-epistemic-health-empiricism-falsification-and-semirings.md
 [mcp-tools]: https://modelcontextprotocol.io/specification/2026-07-28/server/tools

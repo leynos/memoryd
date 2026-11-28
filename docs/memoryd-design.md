@@ -1133,10 +1133,10 @@ episodes, themes, and source sessions as unsupported targets, and
 `memory_recall` supports `flat_v1` only. The owning slices add the remaining
 operand kinds and profiles.
 
-Read-only mode disables `memory_store`, `memory_retract`,
-`memory_import_session`, and profile updates. The daemon also enforces
-capability scopes, so read-only mode is a convenience gate rather than the only
-authorization layer.
+Read-only mode disables `memory_store`, `memory_retract`, and
+`memory_import_session`; once `memory_profile` exists, it disables profile
+updates too. The daemon also enforces capability scopes, so read-only mode is a
+convenience gate rather than the only authorization layer.
 
 Discovery is not a grant. A `tools/call` for a name the server did not
 advertise, including a deferred tool or a write hidden by read-only mode,

@@ -23,7 +23,7 @@ set.
   canonical delta, and separate push and collected-ingestion contracts, plus
   their conformance and verification handoffs.
 - [Minimum public MCP tool set plan](execplans/1-1-4-confirm-minimum-public-mcp-tool-set.md)
-  records roadmap 1.1.4's approved implementation: the seven-tool release-0.1
+  records roadmap 1.1.4's completed ratification: the seven-tool release-0.1
   selection in ADR 016, its deliberate rejection contracts, and the
   verification handoffs to the runtime slices.
 - [Users' guide](users-guide.md) explains how to use Memoryd, the planned local

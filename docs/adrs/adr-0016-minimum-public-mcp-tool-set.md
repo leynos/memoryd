@@ -372,8 +372,8 @@ of an implementation.
 [^mcp-tools]: Inspected through Firecrawl on 2026-11-28 to confirm that an
     unknown tool is a protocol error illustrated with `-32602`, while API
     failures, input validation, and business-logic failures are tool execution
-    errors reported with `isError: true`. The same separation appears in the
-    2025-11-25 revision cited by the ExecPlan, so the decision does not depend
+    errors reported with `isError: true`. The 2025-11-25 revision inspected
+    during planning states the same separation, so the decision does not depend
     on one revision's wording. This is a research baseline, not an SDK
     selection or a promise of a negotiated protocol version.
 
