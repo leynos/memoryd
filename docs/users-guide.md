@@ -252,17 +252,14 @@ tools first is refused as well; skipping discovery never grants access.
 
 ### Refusals and errors
 
-A tool name that the server did not advertise, including `memory_profile` and a
-write hidden by read-only mode, is refused as an unknown tool: the call does
-not run, and nothing is stored or retracted. An advertised tool that cannot
-complete the request returns a tool error with a safe explanation instead.
-Examples include retracting a target kind this release does not support,
-importing a path outside every configured root, or asking recall for a profile
-other than `flat_v1`. An argument that does not match the tool's declared input
-is also returned as a tool error, before any memory use case runs. The
-protocol-error cases are an unadvertised tool name and a request that is
-malformed at the protocol level, such as a tool call with no tool name; an
-argument-schema failure is not one of them.
+A tool name the server did not advertise, including `memory_profile` and a
+write hidden by read-only mode, is refused as unknown: nothing runs or is
+stored. An advertised tool that cannot complete the request returns a tool
+error, as when retracting an unsupported target kind, importing outside every
+configured root, asking for a non-`flat_v1` profile, or supplying an argument
+that fails the tool's input schema. The protocol-error cases are an
+unadvertised name and a malformed request such as a call with no tool name; an
+argument-schema failure is not one.
 
 Error messages do not reveal tenant identities, local file paths, raw
 transcript text, or backend diagnostics. Retraction is a logical withdrawal for
@@ -273,27 +270,21 @@ confirmation and backup requirements described in
 ### Import limits
 
 `memory_import_session` imports one source named inside a configured root. It
-does not read arbitrary filesystem paths, does not browse the filesystem, and
-does not expose transcript files to the client. The import adapter validates
-the configured root and reads the file; it then emits the same canonical
-conversation delta that any other producer supplies, so one ingestion contract
-governs the evidence rather than a separate import pipeline. Submission uses
-the push path with an explicit import request ID, not the collector batch path,
-so an import never advances collector cursor state.
-
-Redaction, acceptance, and idempotency policy are shared with the other
-producers: importing the same source twice with the same request identity adds
-no duplicate evidence. Reusing that request identity with different content is
-rejected as a conflict rather than overwriting accepted evidence.
+does not read arbitrary filesystem paths, browse the filesystem, or expose
+transcript files to the client. The import adapter validates the root and reads
+the file, then emits the same canonical delta as any other producer through the
+push path with an explicit request ID; it is not the collector batch path and
+never advances collector cursor state. Redaction, acceptance, and idempotency
+policy are shared: the same request identity adds no duplicate evidence, and
+reusing it with different content is a conflict rather than an overwrite.
 
 ### Health during dependency outages
 
-Health is a successful query even when a configured dependency is degraded. A
-`memory_health` call can report an unavailable Qdrant, Ollama, or other
-configured service without failing, because the report distinguishes a
-component that is not configured from one that has failed. Absent graph or
-theme services are reported as not configured, never as a startup requirement
-or as working functionality.
+Health succeeds even when a configured dependency is degraded: a
+`memory_health` call reports an unavailable Qdrant or Ollama without failing,
+and distinguishes a component that is not configured from one that has failed.
+Absent graph or theme services are reported as not configured, never as a
+startup requirement or as working functionality.
 
 ## Generated Tooling
 

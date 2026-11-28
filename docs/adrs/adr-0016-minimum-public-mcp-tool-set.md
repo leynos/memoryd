@@ -6,12 +6,12 @@ Accepted on 2026-11-28. Release 0.1 exposes exactly seven Model Context
 Protocol (MCP) tools: `memory_store`, `memory_recall`, `memory_retract`,
 `memory_sessions`, `memory_import_session`, `memory_explain`, and
 `memory_health`. `memory_profile` is deferred to roadmap 5.2.3 with
-graph-backed profile promotion. This ADR records that decision, the discovery
-and refusal contract that expresses it, and the semantic limits each tool must
-preserve. It does not implement or enforce any of them. Runtime ownership
-remains with roadmap items 2.2.5, 2.4.2, 3.2.2, 3.2.3, 3.3.1, and the
-release-0.1 end-to-end suite in 3.3.3. Until those land, the binary remains the
-application stub described in the ExecPlan.
+graph-backed profile promotion. This ADR records the decision, its discovery
+and refusal contract, and the semantic limits each tool must preserve; it
+implements and enforces none of them. Runtime ownership remains with roadmap
+items 2.2.5, 2.4.2, 3.2.2, 3.2.3, 3.3.1, and the release-0.1 end-to-end suite
+in 3.3.3, and the binary remains the ExecPlan's application stub until those
+land.
 
 ## Date
 
@@ -147,10 +147,8 @@ _Table 1: Release-0.1 tool selection options._
 _Table 2: Release-0.1 tool contract and implementation owners._
 
 The seven required names and the deferred name partition the eight target-v1
-candidates. No candidate is left without a disposition, and no ninth name is
-introduced. A future tool or operand kind requires a new decision or an
-explicit extension of its owning roadmap item; it is not added by widening one
-of these tools silently.
+candidates, with no ninth name. A future tool or operand kind requires a new
+decision or its roadmap item's extension, not a silent widening.
 
 ### Semantic limits per tool
 
@@ -207,11 +205,10 @@ Discovery is not a grant.
 
 _Table 3: Required discovery results by server mode._
 
-Incremental development may expose fewer implemented tools than R. That state
-is not release-0.1 completeness, and the release test separately requires
-`I = R` so an empty implementation cannot pass as complete. Dependency outages
-do not remove implemented tools from discovery; the call fails and health
-reports the degradation.
+Incremental development may expose fewer tools than R. That is not release-0.1
+completeness, and the release test separately requires `I = R` so an empty
+implementation cannot pass. Dependency outages do not remove implemented tools
+from discovery; the call fails and health reports the degradation.
 
 An authenticated `tools/call` for a name outside L, including a deferred tool
 or a write hidden by read-only mode, returns a JSON-RPC protocol error with code
@@ -250,10 +247,9 @@ adapter, not to domain interfaces.
 _Table 4: Worked discovery, refusal, and degradation examples._
 
 Request payloads never establish authority. The daemon rejects an unauthorized
-write or a tenant or workspace scope violation even when the caller bypasses
-MCP discovery, and errors avoid exposing tenant identities, local paths, raw
-transcripts, or backend diagnostics. Security audit events may still be
-recorded for refused calls.
+write or a scope violation even when the caller bypasses discovery, and errors
+avoid exposing tenant identities, paths, raw transcripts, or backend
+diagnostics. Security audit events may still be recorded for refused calls.
 
 ### Recall profiles
 
@@ -331,8 +327,8 @@ crate spine exists in roadmap 1.2.2.
 - Protocol and SDK versions change. This decision records the researched
   revision and requires the owning runtime slice to recheck it and exercise the
   real protocol boundary.
-- A documentation decision can be read as shipped behaviour. The Status
-  section and the users' guide both state that nothing is implemented yet.
+- A documentation decision can be read as shipped behaviour; the Status section
+  and users' guide state that nothing is implemented yet.
 
 ## Outstanding decisions
 
@@ -400,12 +396,10 @@ unadvertised names, the `isError` rule for execution failures, the per-tool
 semantic limits, and the runtime owners. No runtime behaviour is implemented or
 claimed; the application stub remains the current binary.
 
-Assessment revision (2026-11-28). Corrects two boundary errors found by hosted
-review. A failure of a tool's declared input schema is now specified as an
-input-validation result with `isError: true`, rejected before any use case
-runs; a malformed `tools/call` envelope is a protocol error, as is an
-unadvertised name, while an argument-schema failure is not. Import now names
+Assessment revision (2026-11-28). Corrects two boundary errors from hosted
+review. An argument-schema failure is an `isError` result, while a malformed
+`tools/call` envelope and an unadvertised name are protocol errors; every
+validation case stops before a use case runs. Import names
 `ManualConversationImportAdapter` and ADR 007's ownership: the adapter
-validates configured roots and emits the canonical delta, while the daemon
-applies acceptance and revalidates redaction. Nothing in the import path is
-moved into MCP or the application service.
+validates roots and emits the canonical delta, the daemon applies acceptance
+and revalidates redaction, and nothing moves into MCP.

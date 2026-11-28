@@ -119,7 +119,14 @@ boundary. Do not select an MCP SDK in this decision task.
   proof fixes and found two remaining gaps: the "only a protocol error" wording
   ignored unadvertised names, which are also protocol errors, and the witnesses
   omitted positive retraction, recall, and explanation plus the session-list
-  negative. Both are corrected; follow-up confirmation is pending.
+  negative.
+- [x] (2026-11-28) Round `execplan-1-1-4-20261128-c` required a session-list
+  scope denial, a graph-free `flat_v1` in the design's recall table, explicit
+  ADR 016 table references, and a tolerance check. The denial and references
+  are fixed, and the design and RFC now agree. The non-ExecPlan diff had
+  reached 933 net added lines against the 900-line tolerance, so duplicated
+  prose was condensed to 899 net lines across nine files without dropping
+  required content. Follow-up confirmation is pending.
 
 ## Surprises & discoveries
 
@@ -211,6 +218,10 @@ paths.
   canonical delta through `ConversationPushIngestPort`; the daemon applies
   acceptance and revalidates redaction. MCP does not read or parse files, and
   import does not use the collector batch path.
+- 2026-11-28: Condense duplicated prose to keep the non-ExecPlan diff inside
+  the 900-line tolerance. It had reached 933 net added lines; it is now 899
+  across nine files. No required contract, example, owner, or reconciliation
+  was removed, and no tolerance exception is claimed.
 
 ## Outcomes & retrospective
 

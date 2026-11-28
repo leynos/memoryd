@@ -766,19 +766,16 @@ daemon permission.
 
 _Table 1: Release-0.1 catalogue modes and read-only visibility._
 
-The catalogue owns canonical wire names, modes, and supported operand metadata.
-Application use cases own policy. An independently maintained expected table
-owns the oracle: a test must never calculate its expected set from the
-production registry it is testing, or a registry that loses a tool would
-silently rewrite its own expectation. The shared catalogue fixtures live in the
-future MCP crate and are reused by its boundary tests; do not add a shared
-utility crate for one user. Before extracting any new helper or port here,
-repeat the repository sweep and record its ownership, permitted call-sites, and
-composition rules, as the abstraction policy requires.
+The catalogue owns wire names, modes, and operand metadata; application use
+cases own policy. An independently maintained expected table owns the oracle: a
+test must never calculate its expected set from the production registry, or a
+registry that loses a tool would silently rewrite its own expectation. Shared
+catalogue fixtures live in the future MCP crate, not in a shared utility crate
+for one user. Before extracting a helper or port, repeat the repository sweep
+and record its ownership, call-sites, and composition rules.
 
-Ordering of `tools/list` is not contractual. Compare the advertised names as a
-set and assert that each name appears exactly once; do not assert a particular
-order.
+Ordering of `tools/list` is not contractual: compare the advertised names as a
+set and assert that each appears exactly once.
 
 ### Worked discovery results
 
@@ -901,20 +898,19 @@ is not a protocol error. The 2026-07-28 schema keeps these separate, and the
 not collapse them: a client repairs an invalid argument from an execution
 result, but it cannot dispatch a malformed request at all.
 
-`memory_health` is the deliberate exception to a simple success criterion. A
-configured Ollama or Qdrant that is unavailable produces a successful tool
-result that names the degraded dependency. `isError: true` is reserved for a
-health query that cannot execute, and the query is never blocked on embedding,
-repair, or an absent graph service. Error text and health details expose no
-tenant identities, local paths, raw transcripts, or backend diagnostics.
+`memory_health` is the deliberate exception to a simple success criterion: an
+unavailable configured Ollama or Qdrant produces a successful result naming the
+degraded dependency. `isError: true` is reserved for a query that cannot
+execute, and health never waits on embedding, repair, or an absent graph
+service. Error text exposes no tenant identities, paths, transcripts, or
+backend diagnostics.
 
 ### Positive execution witnesses
 
-EP-M2 requires a positive and a negative example for each contract, so this
-section witnesses the successful path of each release-0.1 tool alongside the
-refusal examples above. The argument and result field names belong to the
-owning slice's input schema; the examples fix the outcome class and the visible
-evidence, not a final schema.
+EP-M2 requires a positive and a negative example for each contract. This
+section witnesses each tool's successful path; argument and result field names
+belong to the owning slice's schema, so the examples fix the outcome class and
+visible evidence, not a final schema.
 
 A local authorized curated write returns a successful result naming the stored
 memory and its evidence, with `isError: false`:
@@ -1015,13 +1011,15 @@ or prove isolation without exposing foreign data:
   store whose argument shape fails the input schema returns an input-validation
   error. Neither writes evidence.
 - `memory_recall`: a request for `hierarchical_v2` returns the unsupported
-  profile error in Table 4.
-- `memory_retract`: a theme target returns the unsupported target error in
-  Table 4, and an unauthorized retraction is refused.
+  profile error in [ADR 016](adrs/adr-0016-minimum-public-mcp-tool-set.md)'s
+  Table 4.
+- `memory_retract`: a theme target returns the unsupported target error in ADR
+  016's Table 4, and an unauthorized retraction is refused.
 - `memory_sessions`: a filter naming a workspace outside the authenticated scope
-  returns no entries from that workspace, never foreign sessions.
+  is denied, per ADR 006's widened-workspace rule, and never returns foreign
+  sessions. An empty successful page is not an acceptable outcome.
 - `memory_import_session`: a path outside every configured root is refused as
-  in Table 4.
+  in ADR 016's Table 4.
 - `memory_explain`: an unknown memory identifier returns a not-found tool
   error, not a fabricated explanation.
 - `memory_health`: a query that cannot execute returns `isError: true`, while a
@@ -1064,25 +1062,11 @@ fields. Snapshots supplement semantic assertions; they do not replace them.
 
 ### External client evidence
 
-Two local harnesses can act as the real MCP client once a server exists. Both
-were checked on 2026-11-28: `mcp` 0.6.2 is installed at `~/.cargo/bin/mcp`, and
-`mcp-tester` 0.8.0 is the current published crate. Neither is a dependency or
-gate in this slice, and neither can be exercised here because no server ships.
-
-- `mcp` reads a task-local file selected with `MCP_CONFIG_PATH`, so the
-  operator's `~/.config/mcp/servers.json` is left untouched. Register the
-  daemon as a stdio `command` entry or an HTTP `url` entry under `mcpServers`.
-  Use `mcp <server> --list` and `mcp <server> --info` for discovery, and
-  `mcp <server> <tool> [json]` for a call; `--json` gives scriptable output.
-- `mcp-tester` generates scenario files from a server's advertised
-  capabilities, runs them, and carries a protocol conformance suite. Its
-  `era_diff` support covers both the 2025-11-25 and 2026-07-28 protocol
-  revisions. Regenerated scenarios mirror whatever the server advertises, so
-  they cannot witness an omitted tool: the independent catalogue oracle remains
-  the authority for the discovery and refusal contracts.
-
-Adopting either tool as a development dependency or gate is the MCP crate
-owner's decision in 1.2.2 onwards. Record it with a caret requirement.
+The local `mcp` 0.6.2 client and `mcp-tester` 0.8.0 crate can act as the real
+MCP client once a server exists, but neither is a dependency or gate in this
+slice and neither can be exercised without a server. The ExecPlan records their
+configuration, protocol-era support, and limits; adopting either belongs to the
+MCP crate owner in 1.2.2 onwards, with a caret requirement.
 
 ## CodeScene coverage and the CV-005 contract
 
