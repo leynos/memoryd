@@ -126,7 +126,13 @@ boundary. Do not select an MCP SDK in this decision task.
   are fixed, and the design and RFC now agree. The non-ExecPlan diff had
   reached 933 net added lines against the 900-line tolerance, so duplicated
   prose was condensed to 899 net lines across nine files without dropping
-  required content. Follow-up confirmation is pending.
+  required content.
+- [x] (2026-11-28) Round `execplan-1-1-4-20261128-d` confirmed the previous four
+  items and found two wording defects: the design implied an unsupported
+  operand never reaches application validation, and the guide claimed the
+  ExecPlan recorded harness protocol-era support it does not state. The design
+  now permits validation without a forbidden read or mutation, and the guide
+  claims only what the ExecPlan records. Follow-up confirmation is pending.
 
 ## Surprises & discoveries
 
@@ -222,6 +228,11 @@ paths.
   the 900-line tolerance. It had reached 933 net added lines; it is now 899
   across nine files. No required contract, example, owner, or reconciliation
   was removed, and no tolerance exception is claimed.
+- 2026-11-28: Keep the zero-use-case rule specific to catalogue refusal and
+  input-schema validation. A schema-valid request for an unsupported operand
+  may reach application validation, where it must refuse without a forbidden
+  read or mutation. This matches the plan's verification preconditions and
+  avoids promising that an unsupported operand is a transport-level rejection.
 
 ## Outcomes & retrospective
 

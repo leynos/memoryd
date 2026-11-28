@@ -1063,10 +1063,9 @@ fields. Snapshots supplement semantic assertions; they do not replace them.
 ### External client evidence
 
 The local `mcp` 0.6.2 client and `mcp-tester` 0.8.0 crate can act as the real
-MCP client once a server exists, but neither is a dependency or gate in this
-slice and neither can be exercised without a server. The ExecPlan records their
-configuration, protocol-era support, and limits; adopting either belongs to the
-MCP crate owner in 1.2.2 onwards, with a caret requirement.
+MCP client once a server exists, but neither is a dependency or gate here and
+neither can run without a server. The ExecPlan records their configuration and
+limits; adopting either belongs to the MCP crate owner in 1.2.2 onwards.
 
 ## CodeScene coverage and the CV-005 contract
 

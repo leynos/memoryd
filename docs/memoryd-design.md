@@ -1141,14 +1141,15 @@ convenience gate rather than the only authorization layer.
 Discovery is not a grant. A `tools/call` for a name the server did not
 advertise, including a deferred tool or a write hidden by read-only mode,
 returns JSON-RPC `-32602` and dispatches no use case. A recognized tool whose
-execution fails returns a tool result with `isError: true` and safe details;
-that includes an unsupported operand or profile and an argument that fails the
-tool's input schema, both rejected before any use case runs. The protocol-error
-cases are an unadvertised name and a malformed request; an argument-schema
-failure is not. The exact SDK envelope belongs to the adapter, and the daemon
-independently rejects unauthorized writes and scope violations. Error messages
-expose no tenant identities, local paths, raw transcripts, or backend
-diagnostics.
+execution fails returns a tool result with `isError: true` and safe details. An
+argument that fails the tool's input schema is rejected before any use case
+runs. A schema-valid request for an unsupported operand or profile may reach
+application validation, but it must not read forbidden content or mutate memory
+before returning its refusal. The protocol-error cases are an unadvertised name
+and a malformed request; an argument-schema failure is not. The exact SDK
+envelope belongs to the adapter, and the daemon independently rejects
+unauthorized writes and scope violations. Error messages expose no tenant
+identities, local paths, raw transcripts, or backend diagnostics.
 
 MCP tools do not accept arbitrary tenant claims as trusted input. In Corbusier
 mode, the MCP or RPC front end maps authenticated Corbusier identity into a
