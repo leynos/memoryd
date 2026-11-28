@@ -42,12 +42,12 @@ evidence visible.
 
 ### Profiles
 
-| Profile           | Behaviour                                                             |
-| ----------------- | --------------------------------------------------------------------- |
-| `flat_v1`         | Vector and graph retrieval without theme expansion.                   |
-| `cheap_v2`        | Hierarchical retrieval with deterministic proxy gating.               |
-| `hierarchical_v2` | Default theme, semantic-carrier, and episode retrieval.               |
-| `evidence_v2`     | Hierarchical retrieval with optional model-assisted expansion gating. |
+| Profile           | Behaviour                                                                                           |
+| ----------------- | --------------------------------------------------------------------------------------------------- |
+| `flat_v1`         | Vector retrieval without theme expansion. Release 0.1 requires no graph; graph enrichment is later. |
+| `cheap_v2`        | Hierarchical retrieval with deterministic proxy gating.                                             |
+| `hierarchical_v2` | Default theme, semantic-carrier, and episode retrieval.                                             |
+| `evidence_v2`     | Hierarchical retrieval with optional model-assisted expansion gating.                               |
 
 _Table 1: Recall profiles._
 
@@ -110,6 +110,16 @@ measure hierarchy availability.
 `memory_recall` can expose `flat_v1` before RFC 0004 themes exist. `cheap_v2`
 requires semantic carriers and theme or semantic-neighbour structure.
 `evidence_v2` requires a configured local judge model.
+
+Release 0.1 implements only `flat_v1`, and that profile is graph-free: it reads
+curated memory and evidence-backed records through the flat vector path
+([ADR 016](../adrs/adr-0016-minimum-public-mcp-tool-set.md)). Graph
+participation by `flat_v1` is a later optional enrichment and never a
+release-0.1 prerequisite. A request for any other profile returns an explicit
+unsupported-profile result until its owning slice lands, so a client is never
+told that hierarchy ran when it did not. Profiles `cheap_v2`,
+`hierarchical_v2`, and `evidence_v2` remain proposed parts of this RFC; release
+0.1 does not accept them.
 
 ## Open questions
 

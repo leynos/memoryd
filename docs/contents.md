@@ -23,8 +23,9 @@ set.
   canonical delta, and separate push and collected-ingestion contracts, plus
   their conformance and verification handoffs.
 - [Minimum public MCP tool set plan](execplans/1-1-4-confirm-minimum-public-mcp-tool-set.md)
-  proposes roadmap 1.1.4's release-0.1 tool selection, deliberate rejection
-  contracts, and verification handoffs; execution awaits approval.
+  records roadmap 1.1.4's approved implementation: the seven-tool release-0.1
+  selection in ADR 016, its deliberate rejection contracts, and the
+  verification handoffs to the runtime slices.
 - [Users' guide](users-guide.md) explains how to use Memoryd, the planned local
   safety defaults for workspace identity, redaction, and purge, the planned
   conversation-ingestion behaviour, and its public build and test commands.
@@ -104,6 +105,10 @@ set.
   workspace descriptor and collision rule, the first redaction detector corpus
   with mandatory deny patterns and raw-text modes, and the scope-bound
   confirmation and pre-purge backup expectations.
+- [ADR 016: Minimum public MCP tool set for release 0.1](adrs/adr-0016-minimum-public-mcp-tool-set.md)
+  records the seven required Model Context Protocol tools, the deferred profile
+  tool, the read-only discovery set, and the refusal contract that separates
+  protocol errors from execution failures.
 
 ## Requests for comments
 

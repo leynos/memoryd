@@ -1,6 +1,7 @@
 # Confirm the minimum public MCP tool set
 
-Status: DRAFT — awaiting explicit approval; no implementation is authorized.
+Status: APPROVED on 2026-11-28 — documentation milestones EP-M1–EP-M3 are
+authorized; runtime implementation remains out of scope.
 
 This ExecPlan is a living document. Keep Constraints, Tolerances, Risks,
 Progress, Surprises & discoveries, Decision log, Outcomes & retrospective,
@@ -88,8 +89,12 @@ boundary. Do not select an MCP SDK in this decision task.
   Publication receipts are recorded in the draft PR and delivery handoff.
 - [x] (2026-11-26) Record `mcp` and `mcp-tester` as local harnesses for the
   runtime handoff; documentation gates only.
-- [ ] Obtain explicit plan approval before EP-M1.
-- [ ] EP-M1: Ratify the tool matrix and reconcile upstream documents.
+- [x] (2026-11-28) Obtain explicit plan approval before EP-M1.
+- [x] (2026-11-28) EP-M1: ADR 0016 accepted; design §§2.3, 11, 16, and 17,
+  terms of reference §9, RFC 0005, and `docs/contents.md` reconciled. Gates
+  passed sequentially: `make fmt`, `make check-fmt`, `make markdownlint`,
+  `make nixie`, `make lint`, and `make test` (150 tests, 0 skipped). Logs are
+  `/tmp/{fmt,check-fmt,markdownlint,nixie,lint,test}-memoryd-1-1-4-epm1.out`.
 - [ ] EP-M2: Document conformance cases and verification ownership.
 - [ ] EP-M3: Reconcile decisions, mark roadmap 1.1.4 done, and deliver.
 
@@ -111,6 +116,25 @@ CodeGraph MCP tools were unavailable during planning. Direct file inspection
 and a shared context pack (`pk_x57dmw4t`) supplied the reconnaissance evidence.
 The plan is self-contained and does not depend on that temporary pack.
 
+The MCP specification has advanced since planning. On 2026-11-28 the latest
+revision is 2026-07-28, not the 2025-11-25 revision recorded in C5. The newer
+revision keeps the same two error mechanisms: an unknown tool is a protocol
+error illustrated with `-32602`, and API, input-validation, and business-logic
+failures are tool results with `isError: true`. It adds a `resultType` field to
+tool results and removes protocol sessions. The decision depends only on the
+stable separation, so ADR 0016 cites the 2026-07-28 revision and records that
+the 2025-11-25 wording agrees. The runtime slice still rechecks the negotiated
+revision.
+
+`mapsplice` 0.1.0 could not safely update roadmap 1.1.4. `replace 1.1.4` fails
+with `dependency anchor 1.1.4 was not found`, because later tasks (2.4.2 and
+3.2.2) require it and the tool resolves references against a tree that omits
+the replacement. `insert --after 1.1.3` succeeds but adds blank lines after
+task headings and de-indents continuation bullets in unrelated tasks, which is
+the documented spacing-churn caveat. The roadmap edit was therefore made
+directly, changing only the 1.1.4 block: its checkbox, a `Decided:` note, and
+its references. No unrelated roadmap text changed.
+
 ## Decision log
 
 - 2026-11-04: Propose a documentation ratification slice, following roadmap
@@ -126,6 +150,10 @@ The plan is self-contained and does not depend on that temporary pack.
   as the available local harnesses for the “real MCP client” evidence in the
   runtime handoff. They supplement the repository-owned suites; adopting either
   as a dependency or gate stays with the MCP crate's owner.
+- 2026-11-28: Approval granted for EP-M1–EP-M3. The plan status moves from
+  DRAFT to APPROVED. Approval authorizes the documentation ratification only;
+  the runtime handoffs and hosted review obligations remain as recorded in the
+  milestones.
 
 ## Outcomes & retrospective
 
@@ -171,10 +199,11 @@ unless an approved execution revision is explicitly recorded.
 - C4: [RFC 0005](../rfcs/rfc-0005-hierarchical-recall.md), “Proposed design”
   and “Compatibility and migration”; [RFC 0006][rfc6], “Interfaces”. Flat
   recall and deferred capabilities map to EP-M1/EP-M2 and E1/E3.
-- C5: The [MCP tools specification dated 2025-11-25][mcp-tools], inspected
-  through Firecrawl on 2026-11-04. Discovery and protocol-versus-execution
-  errors map to EP-M2/E2. This is a research baseline, not an SDK selection or
-  promise of a negotiated protocol version.
+- C5: The [MCP tools specification][mcp-tools], latest revision 2026-07-28,
+  inspected through Firecrawl on 2026-11-28; the 2025-11-25 revision was
+  inspected on 2026-11-04 and states the same error split. Discovery and
+  protocol-versus-execution errors map to EP-M2/E2. This is a research
+  baseline, not an SDK selection or promise of a negotiated protocol version.
 
 E4 is the final cross-document reconciliation and sequential gate record for
 EP-M3. If C1–C5 change, update affected decisions, handoffs, and evidence IDs
@@ -611,6 +640,6 @@ for runtime V1–V4 evidence. Scope, tool selection, and the approval requiremen
 are unchanged.
 
 [rfc6]: ../rfcs/rfc-0006-epistemic-health-empiricism-falsification-and-semirings.md
-[mcp-tools]: https://modelcontextprotocol.io/specification/2025-11-25/server/tools
+[mcp-tools]: https://modelcontextprotocol.io/specification/2026-07-28/server/tools
 [mcp-cli]: https://github.com/avelino/mcp/blob/main/docs/guides/configuration.md
 [mcp-tester]: https://docs.rs/mcp-tester/latest/mcp_tester/

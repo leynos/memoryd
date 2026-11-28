@@ -118,6 +118,12 @@ and rebuildable Qdrant projections. In that mode, `memoryd` must not claim
 graph-backed facts, contradiction handling, profile promotion, theme recall, or
 hierarchical recall are available.
 
+Release 0.1 exposes exactly the seven MCP tools accepted in
+[ADR 016](adrs/adr-0016-minimum-public-mcp-tool-set.md): `memory_store`,
+`memory_recall`, `memory_retract`, `memory_sessions`, `memory_import_session`,
+`memory_explain`, and `memory_health`. `memory_profile` is not part of release
+0.1; it arrives with graph-backed profile promotion in roadmap 5.2.3.
+
 This is a deployment profile, not a different architecture. Qdrant remains a
 serving index, not memory truth. The evidence inbox remains authoritative for
 curated memory and projection repair. When Oxigraph is later enabled, graph
@@ -1102,23 +1108,48 @@ The MCP server follows Dear Diary’s practical structure: typed request objects
 tool routing, read-only gates, and a small operator-facing tool set. The
 semantics differ: tools call `memoryd`, not Qdrant.
 
-| Tool                    | Mode       | Purpose                                                                   |
-| ----------------------- | ---------- | ------------------------------------------------------------------------- |
-| `memory_store`          | Write      | Store curated or explicit memory through the daemon.                      |
-| `memory_recall`         | Read       | Retrieve a bounded context pack.                                          |
-| `memory_explain`        | Read       | Explain why a memory exists or why recall selected it.                    |
-| `memory_retract`        | Write      | Retract a memory, fact, episode, theme, or source session.                |
-| `memory_sessions`       | Read       | Browse ingested sessions by provider, workspace, model, branch, and time. |
-| `memory_import_session` | Write      | Import an explicit transcript or rollout file.                            |
-| `memory_profile`        | Read/write | Read or update stable profile material.                                   |
-| `memory_health`         | Read       | Report daemon, dependency, collector, and theme state.                    |
+[ADR 016](adrs/adr-0016-minimum-public-mcp-tool-set.md) fixes the release-0.1
+contract: seven tools are required and `memory_profile` is deferred to graph
+promotion in roadmap 5.2.3. A writable release-0.1 server advertises the seven
+required tools; a read-only server advertises only the four reads. The
+`memory_profile` row describes target-v1 intent, not release-0.1 availability.
 
-_Table 9: MCP tool surface._
+| Tool                    | Mode       | Release 0.1 | Purpose                                                                   |
+| ----------------------- | ---------- | ----------- | ------------------------------------------------------------------------- |
+| `memory_store`          | Write      | Required    | Store curated or explicit memory through the daemon.                      |
+| `memory_recall`         | Read       | Required    | Retrieve a bounded context pack.                                          |
+| `memory_explain`        | Read       | Required    | Explain why a memory exists or why recall selected it.                    |
+| `memory_retract`        | Write      | Required    | Retract a memory, fact, episode, theme, or source session.                |
+| `memory_sessions`       | Read       | Required    | Browse ingested sessions by provider, workspace, model, branch, and time. |
+| `memory_import_session` | Write      | Required    | Import an explicit transcript or rollout file.                            |
+| `memory_profile`        | Read/write | Deferred    | Read or update stable profile material.                                   |
+| `memory_health`         | Read       | Required    | Report daemon, dependency, collector, and theme state.                    |
+
+_Table 9: MCP tool surface and release-0.1 disposition._
+
+A required tool name does not imply every target-v1 operand kind. In release
+0.1, `memory_retract` withdraws curated memories and rejects graph facts,
+episodes, themes, and source sessions as unsupported targets, and
+`memory_recall` supports `flat_v1` only. The owning slices add the remaining
+operand kinds and profiles.
 
 Read-only mode disables `memory_store`, `memory_retract`,
 `memory_import_session`, and profile updates. The daemon also enforces
 capability scopes, so read-only mode is a convenience gate rather than the only
 authorization layer.
+
+Discovery is not a grant. A `tools/call` for a name the server did not
+advertise, including a deferred tool or a write hidden by read-only mode,
+returns a JSON-RPC protocol error with code `-32602` and dispatches no use
+case. A recognized, advertised tool whose execution fails returns a tool result
+with `isError: true` and safe semantic details; a schema-valid request for an
+unsupported operand, such as a theme retraction or a non-`flat_v1` profile, is
+refused that way rather than approximated. Invalid argument shapes follow the
+negotiated protocol and SDK validation rules. The exact SDK envelope belongs to
+the runtime adapter, and the daemon independently rejects unauthorized writes
+and scope violations even when a caller bypasses discovery. Error messages
+expose no tenant identities, local paths, raw transcripts, or backend
+diagnostics.
 
 MCP tools do not accept arbitrary tenant claims as trusted input. In Corbusier
 mode, the MCP or RPC front end maps authenticated Corbusier identity into a
@@ -1443,9 +1474,12 @@ without evidence or disposition.
    - [ADR 007](adrs/adr-0007-standard-conversation-ingestion-port.md)
 2. **Dear Diary parity through the daemon.** Add curated writes, flat recall,
    durable recall audit modes, retraction, Qdrant indexing, and audit records
-   without exposing collection names through MCP. This is the release 0.1
-   checkpoint and must have its own quick start, operator notes, and feedback
-   loop before later graph and theme work becomes blocking.
+   without exposing collection names through MCP. The checkpoint's MCP surface
+   is the seven tools accepted in
+   [ADR 016](adrs/adr-0016-minimum-public-mcp-tool-set.md); `memory_profile`
+   waits for graph promotion in step 4. This is the release 0.1 checkpoint and
+   must have its own quick start, operator notes, and feedback loop before
+   later graph and theme work becomes blocking.
 3. **Episodes and semantic projection.** Add episode finalization, summaries,
    embeddings, structured extraction, stable claim IDs, typed support edges,
    projection activity lineage, and support-reference validation.
@@ -1478,6 +1512,14 @@ without evidence or disposition.
   normalization, and provider-version fixtures remain later work in roadmap
   2.2.1–2.2.3; this decision does not close the terms of reference's
   exact-evidence-schema question.
+- Resolved: the release-0.1 MCP tool set.
+  [ADR 016](adrs/adr-0016-minimum-public-mcp-tool-set.md) requires seven tools
+  — store, recall, retract, sessions, import, explain, and health — and defers
+  `memory_profile` to graph-backed promotion in roadmap 5.2.3. It fixes the
+  read-only discovery set, the `-32602` refusal for unadvertised names, the
+  `isError` rule for execution failures, and the per-tool semantic limits.
+  Implementation remains with roadmap 2.2.5, 2.4.2, 3.2.2, 3.2.3, 3.3.1, and
+  3.3.3.
 - Define exact Axinite projection write-back policy.
 - Define the encrypted raw-text mode, including key management.
   [ADR 015](adrs/adr-0015-local-safety-defaults.md) defines the detector corpus
