@@ -259,9 +259,10 @@ complete the request returns a tool error with a safe explanation instead.
 Examples include retracting a target kind this release does not support,
 importing a path outside every configured root, or asking recall for a profile
 other than `flat_v1`. An argument that does not match the tool's declared input
-is also returned as a tool error, before any memory use case runs. Only a
-request that is malformed at the protocol level, such as a tool call with no
-tool name, is rejected as a protocol error.
+is also returned as a tool error, before any memory use case runs. The
+protocol-error cases are an unadvertised tool name and a request that is
+malformed at the protocol level, such as a tool call with no tool name; an
+argument-schema failure is not one of them.
 
 Error messages do not reveal tenant identities, local file paths, raw
 transcript text, or backend diagnostics. Retraction is a logical withdrawal for

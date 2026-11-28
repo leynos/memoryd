@@ -1146,11 +1146,12 @@ with `isError: true` and safe semantic details; a schema-valid request for an
 unsupported operand, such as a theme retraction or a non-`flat_v1` profile, is
 refused that way rather than approximated. Arguments that fail a tool's
 declared input schema return a tool result with `isError: true` before any use
-case runs; only a request that fails the protocol's own request schema is a
-JSON-RPC protocol error. The exact SDK envelope belongs to the runtime adapter,
-and the daemon independently rejects unauthorized writes and scope violations
-even when a caller bypasses discovery. Error messages expose no tenant
-identities, local paths, raw transcripts, or backend diagnostics.
+case runs. An unadvertised name and a request that fails the protocol's own
+request schema are the protocol-error cases; an argument-schema failure is not.
+The exact SDK envelope belongs to the runtime adapter, and the daemon
+independently rejects unauthorized writes and scope violations even when a
+caller bypasses discovery. Error messages expose no tenant identities, local
+paths, raw transcripts, or backend diagnostics.
 
 MCP tools do not accept arbitrary tenant claims as trusted input. In Corbusier
 mode, the MCP or RPC front end maps authenticated Corbusier identity into a

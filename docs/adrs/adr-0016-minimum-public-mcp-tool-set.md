@@ -225,10 +225,11 @@ configuration reload.
 A recognized, advertised tool whose execution fails returns a tool result with
 `isError: true` and safe semantic details. Arguments that fail the tool's
 declared input schema take the same channel: they are reported as an
-input-validation failure with `isError: true` before any use case runs. Only a
-request that fails the protocol's own request schema is a JSON-RPC protocol
-error. The distinction matters because a client can repair an execution error
-by changing its request, whereas a protocol error indicates a request the
+input-validation failure with `isError: true` before any use case runs. Two
+request-level cases are protocol errors: an unadvertised name, and a request
+that fails the protocol's own request schema. An argument-schema failure is not
+one of them. The distinction matters because a client can repair an execution
+error by changing its request, whereas a protocol error indicates a request the
 server will not dispatch at all. The exact SDK envelope belongs to the runtime
 adapter, not to domain interfaces.
 
@@ -402,8 +403,9 @@ claimed; the application stub remains the current binary.
 Assessment revision (2026-11-28). Corrects two boundary errors found by hosted
 review. A failure of a tool's declared input schema is now specified as an
 input-validation result with `isError: true`, rejected before any use case
-runs; only a malformed `tools/call` envelope is a protocol error. Import now
-names `ManualConversationImportAdapter` and ADR 007's ownership: the adapter
+runs; a malformed `tools/call` envelope is a protocol error, as is an
+unadvertised name, while an argument-schema failure is not. Import now names
+`ManualConversationImportAdapter` and ADR 007's ownership: the adapter
 validates configured roots and emits the canonical delta, while the daemon
 applies acceptance and revalidates redaction. Nothing in the import path is
 moved into MCP or the application service.

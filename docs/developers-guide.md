@@ -893,9 +893,10 @@ request for an operand this release cannot provide is a tool execution error.
 
 An argument that fails the tool's declared input schema is also an
 input-validation execution error: the adapter returns `isError: true` naming
-the offending argument, and no use case runs. Only a request that fails the
+the offending argument, and no use case runs. A request that fails the
 protocol's own request schema, such as a `tools/call` with no `name`, is a
-JSON-RPC protocol error. The 2026-07-28 schema keeps these separate, and the
+JSON-RPC protocol error, as is an unadvertised name. An argument-schema failure
+is not a protocol error. The 2026-07-28 schema keeps these separate, and the
 2025-11-25 tools page lists input validation under tool execution errors. Do
 not collapse them: a client repairs an invalid argument from an execution
 result, but it cannot dispatch a malformed request at all.
@@ -909,11 +910,11 @@ tenant identities, local paths, raw transcripts, or backend diagnostics.
 
 ### Positive execution witnesses
 
-EP-M2 requires a positive and a negative example for each contract, so these
-witness the successful paths of the two writes whose refusal is illustrated
-above, plus the read-only list required by the plan's valid witnesses. The
-argument and result field names belong to the owning slice's input schema; the
-examples fix the outcome class and the visible evidence, not a final schema.
+EP-M2 requires a positive and a negative example for each contract, so this
+section witnesses the successful path of each release-0.1 tool alongside the
+refusal examples above. The argument and result field names belong to the
+owning slice's input schema; the examples fix the outcome class and the visible
+evidence, not a final schema.
 
 A local authorized curated write returns a successful result naming the stored
 memory and its evidence, with `isError: false`:
@@ -947,8 +948,7 @@ service accepts it and reports the session:
   "isError": false}}
 ```
 
-A read-only session list is the third required positive witness: it returns a
-bounded page with an opaque cursor and no write capability in play.
+A read-only session list returns a bounded page of entries and an opaque cursor:
 
 ```json
 {"jsonrpc": "2.0", "id": 9, "method": "tools/call",
@@ -957,7 +957,50 @@ bounded page with an opaque cursor and no write capability in play.
 
 ```json
 {"jsonrpc": "2.0", "id": 9, "result": {
-  "content": [{"type": "text", "text": "2 sessions; next_cursor=opaque-cursor-1"}],
+  "content": [{"type": "text", "text": "{\"sessions\":[{\"id\":\"session-1\",\"provider\":\"codex\"},{\"id\":\"session-2\",\"provider\":\"claude\"}],\"next_cursor\":\"opaque-cursor-1\"}"}],
+  "isError": false}}
+```
+
+A curated-memory retraction succeeds and makes the memory absent from default
+recall while its history remains:
+
+```json
+{"jsonrpc": "2.0", "id": 10, "method": "tools/call",
+ "params": {"name": "memory_retract",
+            "arguments": {"target": {"kind": "curated_memory", "id": "memory-1"}}}}
+```
+
+```json
+{"jsonrpc": "2.0", "id": 10, "result": {
+  "content": [{"type": "text", "text": "Retracted memory-1; history preserved."}],
+  "isError": false}}
+```
+
+A `flat_v1` recall returns a bounded context with evidence and selection
+diagnostics:
+
+```json
+{"jsonrpc": "2.0", "id": 11, "method": "tools/call",
+ "params": {"name": "memory_recall",
+            "arguments": {"query": "local database choice", "profile": "flat_v1", "budget": 800}}}
+```
+
+```json
+{"jsonrpc": "2.0", "id": 11, "result": {
+  "content": [{"type": "text", "text": "1 context block: memory-2 (score 0.82, evidence evidence-2)."}],
+  "isError": false}}
+```
+
+Explanation returns the evidence and projection state behind a memory:
+
+```json
+{"jsonrpc": "2.0", "id": 12, "method": "tools/call",
+ "params": {"name": "memory_explain", "arguments": {"memory_id": "memory-2"}}}
+```
+
+```json
+{"jsonrpc": "2.0", "id": 12, "result": {
+  "content": [{"type": "text", "text": "memory-2: evidence-2; projection indexed; score 0.82; filters: none."}],
   "isError": false}}
 ```
 
@@ -965,10 +1008,24 @@ Repeating the identical import is idempotent on acceptance effects, as ADR 007
 requires for an identical push request identity; the retry adds no evidence and
 no cursor transition.
 
-Opposite each witness, the negative case must show the same tool failing
-without a mutation: a write on a server whose principal lacks
-`memory.write_curated`, an import outside every configured root, and a store
-whose argument shape fails the input schema.
+Opposite each witness, the matching negative case must fail without a mutation,
+or prove isolation without exposing foreign data:
+
+- `memory_store`: a principal without `memory.write_curated` is refused, and a
+  store whose argument shape fails the input schema returns an input-validation
+  error. Neither writes evidence.
+- `memory_recall`: a request for `hierarchical_v2` returns the unsupported
+  profile error in Table 4.
+- `memory_retract`: a theme target returns the unsupported target error in
+  Table 4, and an unauthorized retraction is refused.
+- `memory_sessions`: a filter naming a workspace outside the authenticated scope
+  returns no entries from that workspace, never foreign sessions.
+- `memory_import_session`: a path outside every configured root is refused as
+  in Table 4.
+- `memory_explain`: an unknown memory identifier returns a not-found tool
+  error, not a fabricated explanation.
+- `memory_health`: a query that cannot execute returns `isError: true`, while a
+  degraded but reachable dependency does not.
 
 ### Verification owners and test methods
 

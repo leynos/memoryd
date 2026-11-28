@@ -114,8 +114,12 @@ boundary. Do not select an MCP SDK in this decision task.
 - [x] (2026-11-28) Hosted ExecPlan assessment `execplan-1-1-4-20261128-a`
   returned four findings. Repaired the tool-argument error channel, restored
   ADR 007's import ownership, added positive execution witnesses, and corrected
-  the truth-table-versus-property-test distinction. Follow-up confirmation is
-  pending.
+  the truth-table-versus-property-test distinction.
+- [x] (2026-11-28) Round `execplan-1-1-4-20261128-b` confirmed the import and
+  proof fixes and found two remaining gaps: the "only a protocol error" wording
+  ignored unadvertised names, which are also protocol errors, and the witnesses
+  omitted positive retraction, recall, and explanation plus the session-list
+  negative. Both are corrected; follow-up confirmation is pending.
 
 ## Surprises & discoveries
 
@@ -197,10 +201,11 @@ paths.
   content, status, and links match what the plan specified; only the tool used
   to apply them changed.
 - 2026-11-28: Specify the input-validation channel per the 2026-07-28 schema. A
-  tool argument that fails the declared input schema is an `isError` result,
-  while only a malformed `tools/call` envelope is a protocol error. Both are
-  rejected before an application use case runs, so the plan's no-application-
-  execution rule stands; only the reported channel changed.
+  tool argument that fails the declared input schema is an `isError` result. A
+  malformed `tools/call` envelope is a protocol error, as is an unadvertised
+  name; an argument-schema failure is not. Both validation cases are rejected
+  before an application use case runs, so the plan's no-application-execution
+  rule stands; only the reported channel changed.
 - 2026-11-28: Restore ADR 007's import ownership.
   `ManualConversationImportAdapter` validates configured roots and emits one
   canonical delta through `ConversationPushIngestPort`; the daemon applies
@@ -338,11 +343,11 @@ return an MCP tool result with `isError: true` and safe semantic error details,
 for example unsupported target kind, denied import, or dependency unavailable.
 The unsupported-operand execution case presumes a schema-valid request whose
 operand is unavailable in this release. Arguments that fail a tool's declared
-input schema instead return an input-validation result with `isError: true`,
-and only a malformed request envelope is a protocol error; neither is forced
-through application execution. Exact SDK envelope construction belongs to the
-runtime adapter, not domain interfaces. Do not add a private JSON-RPC error
-code for deferred names.
+input schema instead return an input-validation result with `isError: true`. A
+malformed request envelope is a protocol error, as is an unadvertised name; an
+argument-schema failure is not, and neither is forced through application
+execution. Exact SDK envelope construction belongs to the runtime adapter, not
+domain interfaces. Do not add a private JSON-RPC error code for deferred names.
 
 The daemon independently rejects unauthorized writes and tenant/workspace scope
 violations even if a caller bypasses MCP read-only discovery. MCP request
