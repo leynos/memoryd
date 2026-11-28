@@ -86,13 +86,16 @@ reading provider files directly.
   result with `isError: true` and safe semantic error details.
 - A schema-valid request for an operand or profile this release cannot provide
   is refused as a tool execution error, not approximated.
-- Invalid argument shapes follow the negotiated protocol and SDK validation
-  rules; they are not forced through application execution to manufacture a
-  semantic error.
+- A `tools/call` request that does not satisfy the protocol's request schema is
+  a JSON-RPC protocol error and is not dispatched.
+- Arguments that fail a tool's declared input schema are an input-validation
+  failure: the adapter returns a tool result with `isError: true`, and no
+  application use case runs. They are not reported as a protocol error.
 - `memory_retract` withdraws curated memory from default recall while
   preserving history; it is not an irreversible purge and exposes no purge path.
-- `memory_import_session` accepts only paths inside configured roots and uses
-  the canonical ingestion service.
+- `memory_import_session` accepts only paths inside configured roots; its
+  adapter reads the source and emits the canonical delta through the
+  push-ingestion port, and the daemon applies acceptance policy.
 - `memory_health` distinguishes a component that is not configured from a
   configured dependency that has failed, and reports degraded dependencies
   without failing the query.
@@ -220,10 +223,14 @@ eventual negotiated protocol; this decision does not introduce dynamic
 configuration reload.
 
 A recognized, advertised tool whose execution fails returns a tool result with
-`isError: true` and safe semantic details. The distinction matters because a
-client can repair an execution error by changing its request, whereas a
-protocol error indicates a request the server will not dispatch at all. The
-exact SDK envelope belongs to the runtime adapter, not to domain interfaces.
+`isError: true` and safe semantic details. Arguments that fail the tool's
+declared input schema take the same channel: they are reported as an
+input-validation failure with `isError: true` before any use case runs. Only a
+request that fails the protocol's own request schema is a JSON-RPC protocol
+error. The distinction matters because a client can repair an execution error
+by changing its request, whereas a protocol error indicates a request the
+server will not dispatch at all. The exact SDK envelope belongs to the runtime
+adapter, not to domain interfaces.
 
 ### Worked refusal examples
 
@@ -236,7 +243,8 @@ exact SDK envelope belongs to the runtime adapter, not to domain interfaces.
 | Import a path outside every configured root            | Writable  | Yes        | Tool result `isError: true` naming the denied import; no ingestion.                          |
 | Recall with profile `hierarchical_v2`                  | Writable  | Yes        | Tool result `isError: true` naming the unsupported profile; no hierarchy is simulated.       |
 | Health while a configured Ollama is unavailable        | Either    | Yes        | Successful tool result reporting the degraded dependency; no embedding or repair is awaited. |
-| Store with arguments that fail the input schema        | Writable  | Yes        | Protocol or SDK validation error; application execution is not entered.                      |
+| Store with arguments that fail the tool's input schema | Writable  | Yes        | Tool result `isError: true` naming the invalid argument; no use case runs.                   |
+| Send a `tools/call` without a tool name                | Either    | n/a        | JSON-RPC protocol error; the request is not dispatched.                                      |
 
 _Table 4: Worked discovery, refusal, and degradation examples._
 
@@ -257,10 +265,15 @@ response must name the actual profile and the fallback reason.
 
 ### Import path
 
-Manual import is application-mediated. MCP must not call a filesystem adapter
-directly; it invokes the canonical delta and push-ingestion contract through
-the application service, where root enforcement, parsing, redaction, and
-idempotency already live. No catch-all tool registry port or second ingestion
+Manual import is mediated by the adapter that owns it under
+[ADR 007](adr-0007-standard-conversation-ingestion-port.md). MCP must not read
+files itself; it invokes `ManualConversationImportAdapter`, which validates the
+configured roots, reads the source at the edge, and emits one canonical delta
+per imported transcript or rollout through `ConversationPushIngestPort`. The
+application ingestion use case and the daemon then apply acceptance and
+idempotency policy, and the daemon revalidates redaction rather than trusting a
+caller flag. Provider parsing stays in adapters, never in MCP or the
+application service. No catch-all tool registry port or second ingestion
 abstraction is justified by this decision. The port sweep is repeated when the
 crate spine exists in roadmap 1.2.2.
 
@@ -385,3 +398,12 @@ profile, the read-only discovery contract, the `-32602` refusal for
 unadvertised names, the `isError` rule for execution failures, the per-tool
 semantic limits, and the runtime owners. No runtime behaviour is implemented or
 claimed; the application stub remains the current binary.
+
+Assessment revision (2026-11-28). Corrects two boundary errors found by hosted
+review. A failure of a tool's declared input schema is now specified as an
+input-validation result with `isError: true`, rejected before any use case
+runs; only a malformed `tools/call` envelope is a protocol error. Import now
+names `ManualConversationImportAdapter` and ADR 007's ownership: the adapter
+validates configured roots and emits the canonical delta, while the daemon
+applies acceptance and revalidates redaction. Nothing in the import path is
+moved into MCP or the application service.

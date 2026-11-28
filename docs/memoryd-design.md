@@ -1144,12 +1144,13 @@ returns a JSON-RPC protocol error with code `-32602` and dispatches no use
 case. A recognized, advertised tool whose execution fails returns a tool result
 with `isError: true` and safe semantic details; a schema-valid request for an
 unsupported operand, such as a theme retraction or a non-`flat_v1` profile, is
-refused that way rather than approximated. Invalid argument shapes follow the
-negotiated protocol and SDK validation rules. The exact SDK envelope belongs to
-the runtime adapter, and the daemon independently rejects unauthorized writes
-and scope violations even when a caller bypasses discovery. Error messages
-expose no tenant identities, local paths, raw transcripts, or backend
-diagnostics.
+refused that way rather than approximated. Arguments that fail a tool's
+declared input schema return a tool result with `isError: true` before any use
+case runs; only a request that fails the protocol's own request schema is a
+JSON-RPC protocol error. The exact SDK envelope belongs to the runtime adapter,
+and the daemon independently rejects unauthorized writes and scope violations
+even when a caller bypasses discovery. Error messages expose no tenant
+identities, local paths, raw transcripts, or backend diagnostics.
 
 MCP tools do not accept arbitrary tenant claims as trusted input. In Corbusier
 mode, the MCP or RPC front end maps authenticated Corbusier identity into a

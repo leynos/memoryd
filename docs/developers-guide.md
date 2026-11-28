@@ -889,9 +889,16 @@ error class and the no-mutation outcome, not the schema.
 
 The same split applies to an unsupported recall profile, a denied import path,
 and a retraction the caller is not authorized to perform. A schema-valid
-request for an operand this release cannot provide is a tool execution error; a
-request whose argument shape fails the input schema is a protocol or SDK
-validation error and never enters application execution.
+request for an operand this release cannot provide is a tool execution error.
+
+An argument that fails the tool's declared input schema is also an
+input-validation execution error: the adapter returns `isError: true` naming
+the offending argument, and no use case runs. Only a request that fails the
+protocol's own request schema, such as a `tools/call` with no `name`, is a
+JSON-RPC protocol error. The 2026-07-28 schema keeps these separate, and the
+2025-11-25 tools page lists input validation under tool execution errors. Do
+not collapse them: a client repairs an invalid argument from an execution
+result, but it cannot dispatch a malformed request at all.
 
 `memory_health` is the deliberate exception to a simple success criterion. A
 configured Ollama or Qdrant that is unavailable produces a successful tool
@@ -899,6 +906,69 @@ result that names the degraded dependency. `isError: true` is reserved for a
 health query that cannot execute, and the query is never blocked on embedding,
 repair, or an absent graph service. Error text and health details expose no
 tenant identities, local paths, raw transcripts, or backend diagnostics.
+
+### Positive execution witnesses
+
+EP-M2 requires a positive and a negative example for each contract, so these
+witness the successful paths of the two writes whose refusal is illustrated
+above, plus the read-only list required by the plan's valid witnesses. The
+argument and result field names belong to the owning slice's input schema; the
+examples fix the outcome class and the visible evidence, not a final schema.
+
+A local authorized curated write returns a successful result naming the stored
+memory and its evidence, with `isError: false`:
+
+```json
+{"jsonrpc": "2.0", "id": 7, "method": "tools/call",
+ "params": {"name": "memory_store",
+            "arguments": {"text": "Prefer SQLite for local deployments.",
+                          "evidence": ["evidence-1"]}}}
+```
+
+```json
+{"jsonrpc": "2.0", "id": 7, "result": {
+  "content": [{"type": "text", "text": "Stored memory memory-1 with 1 evidence reference."}],
+  "isError": false}}
+```
+
+An allowed import inside a configured root is read by the import adapter, which
+emits one canonical delta through the push-ingestion port; the application
+service accepts it and reports the session:
+
+```json
+{"jsonrpc": "2.0", "id": 8, "method": "tools/call",
+ "params": {"name": "memory_import_session",
+            "arguments": {"path": "<configured-root>/sessions/example.jsonl"}}}
+```
+
+```json
+{"jsonrpc": "2.0", "id": 8, "result": {
+  "content": [{"type": "text", "text": "Imported session session-1: 42 events accepted."}],
+  "isError": false}}
+```
+
+A read-only session list is the third required positive witness: it returns a
+bounded page with an opaque cursor and no write capability in play.
+
+```json
+{"jsonrpc": "2.0", "id": 9, "method": "tools/call",
+ "params": {"name": "memory_sessions", "arguments": {"limit": 20}}}
+```
+
+```json
+{"jsonrpc": "2.0", "id": 9, "result": {
+  "content": [{"type": "text", "text": "2 sessions; next_cursor=opaque-cursor-1"}],
+  "isError": false}}
+```
+
+Repeating the identical import is idempotent on acceptance effects, as ADR 007
+requires for an identical push request identity; the retry adds no evidence and
+no cursor transition.
+
+Opposite each witness, the negative case must show the same tool failing
+without a mutation: a write on a server whose principal lacks
+`memory.write_curated`, an import outside every configured root, and a store
+whose argument shape fails the input schema.
 
 ### Verification owners and test methods
 
@@ -916,14 +986,19 @@ tenant identities, local paths, raw transcripts, or backend diagnostics.
 
 _Table 2: MCP contract verification owners._
 
-The truth table is a finite model check, and the property test samples the same
-finite name space; together they discharge the catalogue and dispatch
-obligations, not an unbounded policy claim. No Verus milestone belongs to this
-surface: no new unbounded algorithm or semantic lemma is introduced by
-selecting tool names. If a later slice introduces one, stop and plan its
-states, premises, postconditions, representation, and semantic lemmas before
-implementing a proof. Catalogue tests do not prove SDK, filesystem, database,
-or model-provider internals; exercise those at their real boundaries.
+The truth table exhausts the finite catalogue and mode model, including all 128
+implemented-subset masks. The property test is a different adversary: it
+samples arbitrary UTF-8 names plus every canonical name and explicit empty,
+case-changed, prefix, suffix, and near-miss examples, and compares each to the
+independent exact-name oracle. It does not prove dispatch behaviour for every
+possible name, because its input space is unbounded; it tests the relation on
+sampled names. Neither method proves an unbounded policy claim, and no Verus
+milestone belongs to this surface: selecting tool names introduces no new
+unbounded algorithm or semantic lemma. If a later slice introduces one, stop
+and plan its states, premises, postconditions, representation, and semantic
+lemmas before implementing a proof. Catalogue tests do not prove SDK,
+filesystem, database, or model-provider internals; exercise those at their real
+boundaries.
 
 Use `insta` snapshots for the structured and text representations of discovery,
 unsupported-tool errors, explanation, and health where those output forms

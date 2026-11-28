@@ -105,6 +105,17 @@ boundary. Do not select an MCP SDK in this decision task.
   marked roadmap 1.1.4 done with its decision note. All six gates passed
   sequentially on the final candidate (150 tests, 0 skipped); logs use the
   `epm3` suffix in `/tmp`. Publication and hosted review are tracked in PR #69.
+- [x] (2026-11-28) Rebased onto main `c6d11ce` after it advanced by 13 commits.
+  The only conflict was an add/add in the developers' guide between main's new
+  dependency-fetch section and the MCP section; both were kept. All gates
+  passed again on the rebased candidate, whose suite is 107 tests with 0
+  skipped because main changed the test set. CodeScene found no applicable code
+  changes. Logs use the `rebase` suffix in `/tmp`.
+- [x] (2026-11-28) Hosted ExecPlan assessment `execplan-1-1-4-20261128-a`
+  returned four findings. Repaired the tool-argument error channel, restored
+  ADR 007's import ownership, added positive execution witnesses, and corrected
+  the truth-table-versus-property-test distinction. Follow-up confirmation is
+  pending.
 
 ## Surprises & discoveries
 
@@ -143,6 +154,20 @@ the documented spacing-churn caveat. The roadmap edit was therefore made
 directly, changing only the 1.1.4 block: its checkbox, a `Decided:` note, and
 its references. No unrelated roadmap text changed.
 
+Main advanced by 13 commits before publication, and the PR was rebased from
+`088a4fa` onto `c6d11ce`. The only conflict was an add/add in the developers'
+guide: main added a dependency-fetch section where this slice added the MCP
+section. Both were kept. Main also changed the test set, so the suite count
+fell from 150 to 107; both counts are recorded against their candidate.
+
+The hosted assessment's first round found that ADR 0016 had placed
+tool-argument validation and import parsing at the wrong boundaries. The
+2026-07-28 schema reports a failure of a tool's own input schema as an
+`isError` result, not a protocol error, and ADR 007 keeps root validation and
+parsing in `ManualConversationImportAdapter`. Both were corrected, with
+positive witnesses added for the successful import, store, and session-list
+paths.
+
 ## Decision log
 
 - 2026-11-04: Propose a documentation ratification slice, following roadmap
@@ -171,6 +196,16 @@ its references. No unrelated roadmap text changed.
   `mapsplice` 0.1.0 failed or corrupted unrelated formatting. The decision
   content, status, and links match what the plan specified; only the tool used
   to apply them changed.
+- 2026-11-28: Specify the input-validation channel per the 2026-07-28 schema. A
+  tool argument that fails the declared input schema is an `isError` result,
+  while only a malformed `tools/call` envelope is a protocol error. Both are
+  rejected before an application use case runs, so the plan's no-application-
+  execution rule stands; only the reported channel changed.
+- 2026-11-28: Restore ADR 007's import ownership.
+  `ManualConversationImportAdapter` validates configured roots and emits one
+  canonical delta through `ConversationPushIngestPort`; the daemon applies
+  acceptance and revalidates redaction. MCP does not read or parse files, and
+  import does not use the collector batch path.
 
 ## Outcomes & retrospective
 
@@ -182,9 +217,12 @@ runtime tool is implemented, and no runtime owner is marked complete.
 The eight-row completeness check passed: three required writes and four
 required reads plus one deferred name partition the eight target-v1 candidates,
 with no name left over. Every gate passed at each milestone: formatting,
-Markdown lint, Mermaid, Rustdoc, Clippy, Whitaker, and the full suite (150
-tests, 0 skipped). The only tooling defect was `mapsplice` 0.1.0, recorded
-under Surprises; the roadmap change was made directly and touches only 1.1.4.
+Markdown lint, Mermaid, Rustdoc, Clippy, Whitaker, and the full suite. Test
+counts are recorded per candidate: the pre-rebase milestones ran 150 tests, and
+the rebased candidate against main `c6d11ce` runs 107, both with 0 skipped,
+because main changed the test set. The only tooling defect was `mapsplice`
+0.1.0, recorded under Surprises; the roadmap change was made directly and
+touches only 1.1.4.
 
 Remaining runtime handoffs are explicit: 1.2.2 owns the crate and SDK choice;
 2.2.5 owns import; 2.4.2 owns sessions, health, and the catalogue tests; 3.2.2
@@ -299,11 +337,12 @@ Distinguish this from a recognized, advertised tool whose execution fails:
 return an MCP tool result with `isError: true` and safe semantic error details,
 for example unsupported target kind, denied import, or dependency unavailable.
 The unsupported-operand execution case presumes a schema-valid request whose
-operand is unavailable in this release. Invalid argument shapes instead follow
-the negotiated protocol and SDK validation rules; do not force them through
-application execution. Exact SDK envelope construction belongs to the runtime
-adapter, not domain interfaces. Do not add a private JSON-RPC error code for
-deferred names.
+operand is unavailable in this release. Arguments that fail a tool's declared
+input schema instead return an input-validation result with `isError: true`,
+and only a malformed request envelope is a protocol error; neither is forced
+through application execution. Exact SDK envelope construction belongs to the
+runtime adapter, not domain interfaces. Do not add a private JSON-RPC error
+code for deferred names.
 
 The daemon independently rejects unauthorized writes and tenant/workspace scope
 violations even if a caller bypasses MCP read-only discovery. MCP request

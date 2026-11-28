@@ -258,8 +258,10 @@ not run, and nothing is stored or retracted. An advertised tool that cannot
 complete the request returns a tool error with a safe explanation instead.
 Examples include retracting a target kind this release does not support,
 importing a path outside every configured root, or asking recall for a profile
-other than `flat_v1`. A malformed request is rejected by the protocol before
-any use case runs.
+other than `flat_v1`. An argument that does not match the tool's declared input
+is also returned as a tool error, before any memory use case runs. Only a
+request that is malformed at the protocol level, such as a tool call with no
+tool name, is rejected as a protocol error.
 
 Error messages do not reveal tenant identities, local file paths, raw
 transcript text, or backend diagnostics. Retraction is a logical withdrawal for
@@ -271,9 +273,17 @@ confirmation and backup requirements described in
 
 `memory_import_session` imports one source named inside a configured root. It
 does not read arbitrary filesystem paths, does not browse the filesystem, and
-does not expose transcript files to the client. Imports run through the same
-canonical ingestion, redaction, and idempotency path as collector ingestion, so
-importing the same source twice does not create duplicate evidence.
+does not expose transcript files to the client. The import adapter validates
+the configured root and reads the file; it then emits the same canonical
+conversation delta that any other producer supplies, so one ingestion contract
+governs the evidence rather than a separate import pipeline. Submission uses
+the push path with an explicit import request ID, not the collector batch path,
+so an import never advances collector cursor state.
+
+Redaction, acceptance, and idempotency policy are shared with the other
+producers: importing the same source twice with the same request identity adds
+no duplicate evidence. Reusing that request identity with different content is
+rejected as a conflict rather than overwriting accepted evidence.
 
 ### Health during dependency outages
 
