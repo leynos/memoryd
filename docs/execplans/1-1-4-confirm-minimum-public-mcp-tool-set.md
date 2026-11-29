@@ -139,8 +139,11 @@ boundary. Do not select an MCP SDK in this decision task.
 - [x] (2026-11-29) Formal review at head `2a7fc23` requested a generic
   unknown-tool message that does not echo the requested name, and corrected the
   `mcp --json` claim so scripted refusal checks use a client that exposes the
-  JSON-RPC error. Both are fixed in the follow-up commit; the new head requires
-  its own assessment.
+  JSON-RPC error. Both are fixed in `cb281ef`.
+- [x] (2026-11-29) Round `execplan-1-1-4-20261128-f` returned a clear
+  whole-plan verdict for head `cb281ef` at plan blob `6098d51`. CodeRabbit
+  reviewed and approved the same head, and both formal-review threads are
+  resolved with their findings confirmed addressed.
 
 ## Surprises & discoveries
 
@@ -265,9 +268,13 @@ because main changed the test set. The only tooling defect was `mapsplice`
 touches only 1.1.4.
 
 The whole-plan completeness assessment returned clear at head `2a7fc23`
-(Assessment-ID `execplan-1-1-4-20261128-e`). The subsequent formal review's two
-findings, a generic unknown-tool message and the `mcp --json` limitation, are
-repaired in the final commit, whose assessment is renewed at that head.
+(Assessment-ID `execplan-1-1-4-20261128-e`) and again at head `cb281ef`
+(Assessment-ID `execplan-1-1-4-20261128-f`) after the formal-review repairs.
+The formal review's two findings, a generic unknown-tool message and the
+`mcp --json` limitation, are repaired in `cb281ef`; CodeRabbit approved that
+head and both threads are resolved. The only saved pre-merge warning, a Title
+check claiming the roadmap number was missing, was confirmed incorrect because
+the live title already matches the check's required example.
 
 Remaining runtime handoffs are explicit: 1.2.2 owns the crate and SDK choice;
 2.2.5 owns import; 2.4.2 owns sessions, health, and the catalogue tests; 3.2.2
@@ -766,6 +773,13 @@ Record the 2026-07-28 MCP specification revision and the `mapsplice` 0.1.0
 defect. Gates ran sequentially per milestone and passed; the suite reports 150
 tests with 0 skipped. No runtime behaviour, dependency, or proof artefact is
 introduced, and no runtime owner is marked complete.
+
+Post-rebase revision 2026-11-29: The branch was rebased onto main `c6d11ce`,
+and the rebased candidate runs 107 tests with 0 skipped because main changed
+the test set. Six hosted whole-plan assessments and one formal review followed.
+The whole plan cleared at head `cb281ef` (Assessment-ID
+`execplan-1-1-4-20261128-f`), CodeRabbit approved that head, and both review
+threads are resolved.
 
 [rfc6]: ../rfcs/rfc-0006-epistemic-health-empiricism-falsification-and-semirings.md
 [mcp-tools]: https://modelcontextprotocol.io/specification/2026-07-28/server/tools
