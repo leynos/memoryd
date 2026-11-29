@@ -98,14 +98,24 @@ and RFC 0006.
   - Success: Corbusier, Axinite, Codex, Claude, and manual import adapters can
     target one canonical delta while push and worker-batch use cases keep
     their trust and idempotency invariants separate.
-- [ ] 1.1.4. Confirm the minimum public MCP tool set for the first public
+- [x] 1.1.4. Confirm the minimum public MCP tool set for the first public
   value slice.
   - Requires 1.1.1-1.1.3.
   - Choose which of `memory_store`, `memory_recall`, `memory_retract`,
     `memory_sessions`, `memory_import_session`, `memory_profile`,
     `memory_explain`, and `memory_health` must ship before graph promotion,
     themes, or post-1.0 epistemic-health features.
-  - See terms-of-reference.md §§6-7, memoryd-design.md §11, and RFC 0005 §5.
+  - Decided: ADR 016 requires seven tools for release 0.1 — store, recall,
+    retract, sessions, import, explain, and health — and defers
+    `memory_profile` to graph-backed promotion in 5.2.3. A writable server
+    advertises all seven; a read-only server advertises the four reads. An
+    unadvertised name returns JSON-RPC `-32602` without dispatch, while a
+    recognized tool with an unsupported operand returns `isError: true`.
+    Implementation remains with 2.2.5, 2.4.2, 3.2.2, 3.2.3, 3.3.1, and 3.3.3.
+  - See the [ExecPlan](execplans/1-1-4-confirm-minimum-public-mcp-tool-set.md),
+    [memoryd-design.md](memoryd-design.md) §11, ADR
+    [016](adrs/adr-0016-minimum-public-mcp-tool-set.md), and RFC 0005's
+    Profiles and Compatibility and migration headings.
   - Success: the MCP crate can reject out-of-scope tools deliberately rather
     than accidentally omitting required v1 behaviour.
 - [ ] 1.1.5. Confirm the source-health foundation needed for observe mode.

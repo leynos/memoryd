@@ -364,6 +364,11 @@ Candidate MCP tools:
 - `memory_outcomes`;
 - `memory_epistemic_health`.
 
+None of these is part of release 0.1.
+[ADR 016](../adrs/adr-0016-minimum-public-mcp-tool-set.md) fixes that surface
+at seven tools and keeps these candidates with the post-1.0 epistemic-health
+work.
+
 The public MCP surface should not expose low-level semiring algebra as a
 general tool in the first iteration. It should return explanations and compact
 reports.

@@ -731,6 +731,343 @@ with the same fetch first. The estate lint rule `nested-cargo-offline-tests`
 checks both halves. No Cargo configuration file here sets `build.target`; if
 one ever does, the fetch must name that target too.
 
+## MCP tool-surface contracts
+
+[ADR 016](adrs/adr-0016-minimum-public-mcp-tool-set.md) is the normative record
+of the release-0.1 MCP tool set, its discovery modes, and its refusal
+semantics. This section is the implementor handoff: it states the catalogue
+model an MCP crate must implement, the independent oracle its tests must use,
+worked protocol examples, and the verification owners. Nothing here is
+implemented. The catalogue, handlers, and tests arrive with roadmap 1.2.2
+onwards, and the tool implementations remain with 2.2.5, 2.4.2, 3.2.2, 3.2.3,
+3.3.1, and 3.3.3. This handoff is a derived summary of ADR 016 and the design;
+correct it if it diverges from either.
+
+### Catalogue model and the independent oracle
+
+Let U be the eight target-v1 names, R the seven required names, D the singleton
+`memory_profile`, W the three writes, I the implemented subset of R, and ro the
+server's read-only flag. Discovery is `L = I \ W` when ro is true, otherwise
+`L = I`. Release 0.1 completeness means `I = R`; a dependency outage does not
+change I. A `tools/call` may dispatch only when its name belongs to L, and
+successful execution additionally requires valid arguments and authoritative
+daemon permission.
+
+| Tool                    | Mode  | Release 0.1 | Read-only discovery |
+| ----------------------- | ----- | ----------- | ------------------- |
+| `memory_store`          | Write | Required    | Hidden              |
+| `memory_recall`         | Read  | Required    | Listed              |
+| `memory_retract`        | Write | Required    | Hidden              |
+| `memory_sessions`       | Read  | Required    | Listed              |
+| `memory_import_session` | Write | Required    | Hidden              |
+| `memory_explain`        | Read  | Required    | Listed              |
+| `memory_health`         | Read  | Required    | Listed              |
+| `memory_profile`        | Both  | Deferred    | Never               |
+
+_Table 1: Release-0.1 catalogue modes and read-only visibility._
+
+The catalogue owns wire names, modes, and operand metadata; application use
+cases own policy. An independently maintained expected table owns the oracle: a
+test must never calculate its expected set from the production registry, or a
+registry that loses a tool would silently rewrite its own expectation. Shared
+catalogue fixtures live in the future MCP crate, not in a shared utility crate
+for one user. Before extracting a helper or port, record its ownership and
+call-sites.
+
+Ordering of `tools/list` is not contractual: compare the advertised names as a
+set and assert that each appears exactly once.
+
+### Worked discovery results
+
+A writable release-0.1 server advertises the seven required tools. Each entry
+also carries its catalogue-owned description and `inputSchema`; the excerpt
+below fixes only the name set and cardinality, which is what the discovery
+assertion compares.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "tools": [
+      { "name": "memory_store" },
+      { "name": "memory_recall" },
+      { "name": "memory_retract" },
+      { "name": "memory_sessions" },
+      { "name": "memory_import_session" },
+      { "name": "memory_explain" },
+      { "name": "memory_health" }
+    ]
+  }
+}
+```
+
+A read-only server advertises the four reads only. `memory_profile` is absent
+in both modes.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "tools": [
+      { "name": "memory_recall" },
+      { "name": "memory_sessions" },
+      { "name": "memory_explain" },
+      { "name": "memory_health" }
+    ]
+  }
+}
+```
+
+The runtime adapter follows the negotiated protocol revision for the whole
+envelope. These excerpts fix the advertised names, not the SDK's serialization
+details.
+
+### Worked refusal and degradation results
+
+An authenticated `tools/call` for a name outside L returns a JSON-RPC protocol
+error with code `-32602` and invokes no application use case. Use one generic
+message form for every unadvertised name so a deferred tool is not
+distinguishable from a typo, and introduce no private JSON-RPC error code.
+Never echo the requested name; it is caller-controlled data that could be a
+path.
+
+```json
+{"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+ "params": {"name": "memory_profile", "arguments": {}}}
+```
+
+```json
+{"jsonrpc": "2.0", "id": 3,
+ "error": {"code": -32602, "message": "Unknown tool"}}
+```
+
+A read-only server refuses a write the same way, whether or not the client
+listed tools first. The daemon would reject the mutation even if the adapter
+dispatched it; refusing at the catalogue prevents the dispatch entirely.
+
+```json
+{"jsonrpc": "2.0", "id": 4, "method": "tools/call",
+ "params": {"name": "memory_store", "arguments": {}}}
+```
+
+```json
+{"jsonrpc": "2.0", "id": 4,
+ "error": {"code": -32602, "message": "Unknown tool"}}
+```
+
+An unknown name is refused identically.
+
+```json
+{"jsonrpc": "2.0", "id": 5, "method": "tools/call",
+ "params": {"name": "memory_unknown", "arguments": {}}}
+```
+
+```json
+{"jsonrpc": "2.0", "id": 5,
+ "error": {"code": -32602, "message": "Unknown tool"}}
+```
+
+A recognized, advertised tool whose execution fails returns a tool result with
+`isError: true` and safe semantic details. The field names in the following
+arguments belong to the owning slice's input schema; this example fixes the
+error class and the no-mutation outcome, not the schema.
+
+```json
+{"jsonrpc": "2.0", "id": 6, "method": "tools/call",
+ "params": {"name": "memory_retract",
+            "arguments": {"target": {"kind": "theme", "id": "theme-1"}}}}
+```
+
+```json
+{"jsonrpc": "2.0", "id": 6, "result": {
+  "content": [{"type": "text", "text": "Unsupported retraction target kind: theme"}],
+  "isError": true}}
+```
+
+The same split applies to an unsupported recall profile, a denied import path,
+and a retraction the caller is not authorized to perform. A schema-valid
+request for an operand this release cannot provide is a tool execution error.
+
+An argument that fails the tool's declared input schema is also an
+input-validation execution error: the adapter returns `isError: true` naming
+the offending argument, and no use case runs. A request that fails the
+protocol's own request schema, such as a `tools/call` with no `name`, is a
+JSON-RPC protocol error, as is an unadvertised name. An argument-schema failure
+is not a protocol error. The 2026-07-28 schema keeps these separate, and the
+2025-11-25 tools page lists input validation under tool execution errors. Do
+not collapse them: a client repairs an invalid argument from an execution
+result, but it cannot dispatch a malformed request at all.
+
+`memory_health` is the deliberate exception to a simple success criterion: an
+unavailable configured Ollama or Qdrant produces a successful result naming the
+degraded dependency. `isError: true` is reserved for a query that cannot
+execute, and health never waits on embedding, repair, or an absent graph
+service. Error text exposes no tenant identities, paths, transcripts, or
+backend diagnostics.
+
+### Positive execution witnesses
+
+EP-M2 requires a positive and a negative example for each contract. This
+section witnesses each tool's successful path; argument and result field names
+belong to the owning slice's schema, so the examples fix the outcome class and
+visible evidence, not a final schema.
+
+A local authorized curated write returns a successful result naming the stored
+memory and its evidence, with `isError: false`:
+
+```json
+{"jsonrpc": "2.0", "id": 7, "method": "tools/call",
+ "params": {"name": "memory_store",
+            "arguments": {"text": "Prefer SQLite for local deployments.",
+                          "evidence": ["evidence-1"]}}}
+```
+
+```json
+{"jsonrpc": "2.0", "id": 7, "result": {
+  "content": [{"type": "text", "text": "Stored memory memory-1 with 1 evidence reference."}],
+  "isError": false}}
+```
+
+An allowed import inside a configured root is read by the import adapter, which
+emits one canonical delta through the push-ingestion port; the application
+service accepts it and reports the session:
+
+```json
+{"jsonrpc": "2.0", "id": 8, "method": "tools/call",
+ "params": {"name": "memory_import_session",
+            "arguments": {"path": "<configured-root>/sessions/example.jsonl"}}}
+```
+
+```json
+{"jsonrpc": "2.0", "id": 8, "result": {
+  "content": [{"type": "text", "text": "Imported session session-1: 42 events accepted."}],
+  "isError": false}}
+```
+
+A read-only session list returns a bounded page of entries and an opaque cursor:
+
+```json
+{"jsonrpc": "2.0", "id": 9, "method": "tools/call",
+ "params": {"name": "memory_sessions", "arguments": {"limit": 20}}}
+```
+
+```json
+{"jsonrpc": "2.0", "id": 9, "result": {
+  "content": [{"type": "text", "text": "{\"sessions\":[{\"id\":\"session-1\",\"provider\":\"codex\"},{\"id\":\"session-2\",\"provider\":\"claude\"}],\"next_cursor\":\"opaque-cursor-1\"}"}],
+  "isError": false}}
+```
+
+A curated-memory retraction succeeds and makes the memory absent from default
+recall while its history remains:
+
+```json
+{"jsonrpc": "2.0", "id": 10, "method": "tools/call",
+ "params": {"name": "memory_retract",
+            "arguments": {"target": {"kind": "curated_memory", "id": "memory-1"}}}}
+```
+
+```json
+{"jsonrpc": "2.0", "id": 10, "result": {
+  "content": [{"type": "text", "text": "Retracted memory-1; history preserved."}],
+  "isError": false}}
+```
+
+A `flat_v1` recall returns a bounded context with evidence and selection
+diagnostics:
+
+```json
+{"jsonrpc": "2.0", "id": 11, "method": "tools/call",
+ "params": {"name": "memory_recall",
+            "arguments": {"query": "local database choice", "profile": "flat_v1", "budget": 800}}}
+```
+
+```json
+{"jsonrpc": "2.0", "id": 11, "result": {
+  "content": [{"type": "text", "text": "1 context block: memory-2 (score 0.82, evidence evidence-2)."}],
+  "isError": false}}
+```
+
+Explanation returns the evidence and projection state behind a memory:
+
+```json
+{"jsonrpc": "2.0", "id": 12, "method": "tools/call",
+ "params": {"name": "memory_explain", "arguments": {"memory_id": "memory-2"}}}
+```
+
+```json
+{"jsonrpc": "2.0", "id": 12, "result": {
+  "content": [{"type": "text", "text": "memory-2: evidence-2; projection indexed; score 0.82; filters: none."}],
+  "isError": false}}
+```
+
+Repeating the identical import is idempotent on acceptance effects, as ADR 007
+requires for an identical push request identity; the retry adds no evidence and
+no cursor transition.
+
+Each witness's negative case must fail without a mutation or prove isolation:
+
+- `memory_store`: a principal without `memory.write_curated` is refused, and a
+  store whose argument shape fails the input schema returns an input-validation
+  error. Neither writes evidence.
+- `memory_recall`: a request for `hierarchical_v2` returns the unsupported
+  profile error in [ADR 016](adrs/adr-0016-minimum-public-mcp-tool-set.md)'s
+  Table 4.
+- `memory_retract`: a theme target returns the unsupported target error in ADR
+  016's Table 4, and an unauthorized retraction is refused.
+- `memory_sessions`: a filter naming a workspace outside the authenticated scope
+  is denied, per ADR 006's widened-workspace rule, and never returns foreign
+  sessions. An empty successful page is not an acceptable outcome.
+- `memory_import_session`: a path outside every configured root is refused as
+  in ADR 016's Table 4.
+- `memory_explain`: an unknown memory identifier returns a not-found tool
+  error, not a fabricated explanation.
+- `memory_health`: a query that cannot execute returns `isError: true`, while a
+  degraded but reachable dependency does not.
+
+### Verification owners and test methods
+
+| Contract                                                        | Test obligation                                                                                         | Owner        |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------ |
+| Catalogue partition, modes, and the 8-name × 2-mode truth table | `rstest` table over all names and modes, plus all 128 implemented-subset masks; exact listing equality. | 2.4.2        |
+| Refusal of unadvertised names and zero dispatch                 | Mixed `proptest` strategy over arbitrary and near-miss names with an independent exact-name oracle.     | 2.4.2        |
+| Read-only bypass and protocol error shape                       | `rstest-bdd` scenarios with a counting fake at the application boundary and real MCP serialization.     | 2.4.2, 3.3.3 |
+| Import policy and configured-root denial                        | Unit and behavioural cases; end-to-end allowed, denied, and repeated import.                            | 2.2.5, 2.4.3 |
+| Store, recall, and `flat_v1` support                            | Tool binding tests plus the real daemon path; unsupported profile refusal.                              | 3.2.2        |
+| Explanation evidence, projection state, and filter reasons      | Structured assertions and `insta` snapshots of stable fields.                                           | 3.2.3        |
+| Retraction, unsupported target kinds, and history preservation  | Binding tests at 3.3.1 and the full release loop at 3.3.3.                                              | 3.3.1, 3.3.3 |
+| Health differentiation and degraded dependencies                | Behavioural cases for not-configured versus failed, plus an unavailable-Ollama case.                    | 2.4.2, 3.3.2 |
+| Release completeness (`I = R`) and the seven-tool surface       | Independent release oracle that an empty or partial implementation cannot satisfy.                      | 3.3.3        |
+
+_Table 2: MCP contract verification owners._
+
+The truth table exhausts the finite catalogue and mode model, including all 128
+implemented-subset masks. The property test is a different adversary: it
+samples arbitrary UTF-8 names plus every canonical name and explicit empty,
+case-changed, prefix, suffix, and near-miss examples, and compares each to the
+independent exact-name oracle. It does not prove dispatch behaviour for every
+possible name, because its input space is unbounded; it tests the relation on
+sampled names. Neither method proves an unbounded policy claim, and no Verus
+milestone belongs to this surface: selecting tool names introduces no new
+unbounded algorithm or semantic lemma. If a later slice introduces one, stop
+and plan its states, premises, postconditions, representation, and semantic
+lemmas before implementing a proof. Catalogue tests do not prove SDK,
+filesystem, database, or model-provider internals; exercise those at their real
+boundaries.
+
+Use `insta` snapshots for the structured and text representations of discovery,
+unsupported-tool errors, explanation, and health where those output forms
+exist. Redact unstable identifiers, never semantic status, scope, or error
+fields. Snapshots supplement semantic assertions; they do not replace them.
+
+### External client evidence
+
+The local `mcp` 0.6.2 client and `mcp-tester` 0.8.0 crate can act as the real
+MCP client once a server exists; neither is a dependency or gate here. The
+ExecPlan records their configuration and limits, and adopting either belongs to
+the MCP crate owner in 1.2.2 onwards.
+
 ## CodeScene coverage and the CV-005 contract
 
 Main owns coverage publication (estate rule CV-005). A pull request measures

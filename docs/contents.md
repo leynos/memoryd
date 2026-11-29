@@ -22,13 +22,19 @@ set.
   records roadmap 1.1.3: the accepted hexagonal ownership, tenant authority,
   canonical delta, and separate push and collected-ingestion contracts, plus
   their conformance and verification handoffs.
+- [Minimum public MCP tool set plan](execplans/1-1-4-confirm-minimum-public-mcp-tool-set.md)
+  records roadmap 1.1.4's completed ratification: the seven-tool release-0.1
+  selection in ADR 016, its deliberate rejection contracts, and the
+  verification handoffs to the runtime slices.
 - [Users' guide](users-guide.md) explains how to use Memoryd, the planned local
   safety defaults for workspace identity, redaction, and purge, the planned
-  conversation-ingestion behaviour, and its public build and test commands.
+  conversation-ingestion behaviour, the planned MCP tool surface, and its
+  public build and test commands.
 - [Developers' guide](developers-guide.md) explains the local workflow and
   implementation tooling for contributors, including where the local safety
   policy belongs, the conversation-ingestion producer mappings and fixture
-  obligations, and the proof-to-test handoffs that implement them.
+  obligations, the MCP tool-surface catalogue and refusal contract, and the
+  proof-to-test handoffs that implement them.
 - [Repository layout](repository-layout.md) explains Memoryd's top-level files,
   directories, and ownership boundaries.
 - [Documentation style guide](documentation-style-guide.md) defines the
@@ -101,6 +107,10 @@ set.
   workspace descriptor and collision rule, the first redaction detector corpus
   with mandatory deny patterns and raw-text modes, and the scope-bound
   confirmation and pre-purge backup expectations.
+- [ADR 016: Minimum public MCP tool set for release 0.1](adrs/adr-0016-minimum-public-mcp-tool-set.md)
+  records the seven required Model Context Protocol tools, the deferred profile
+  tool, the read-only discovery set, and the refusal contract that separates
+  protocol errors from execution failures.
 
 ## Requests for comments
 
