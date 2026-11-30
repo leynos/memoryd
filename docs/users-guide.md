@@ -350,11 +350,11 @@ deadline with a 600-second interval and a 60-second allowance is valid.
 
 ### What a report contains
 
-The `memory_health` tool named in
-[MCP tool surface](#mcp-tool-surface-planned) is the read surface for this
-state; [ADR 016](adrs/adr-0016-minimum-public-mcp-tool-set.md) selects it for
-release 0.1. A source-health result is one section of that report and stays
-separate from daemon liveness and dependency health.
+The `memory_health` tool named in [MCP tool surface](#mcp-tool-surface-planned)
+is the read surface for this state;
+[ADR 016](adrs/adr-0016-minimum-public-mcp-tool-set.md) selects it for release
+0.1. A source-health result is one section of that report and stays separate
+from daemon liveness and dependency health.
 
 A report is evaluated at a stated time and lists every configured source you
 are authorized to see, whether or not it has ever reported. For each source it

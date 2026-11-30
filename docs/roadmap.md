@@ -118,14 +118,31 @@ and RFC 0006.
     Profiles and Compatibility and migration headings.
   - Success: the MCP crate can reject out-of-scope tools deliberately rather
     than accidentally omitting required v1 behaviour.
-- [ ] 1.1.5. Confirm the source-health foundation needed for observe mode.
+- [x] 1.1.5. Confirm the source-health foundation needed for observe mode.
   - Requires 1.1.3.
   - Confirm source registry entries, source-health snapshots, status values,
     freshness defaults, tenant scoping, and health-report exposure. Leave full
     post-1.0 coverage expectations and omission alerts in RFC 0006.
-  - See memoryd-design.md §§4, 7, and 15, RFC 0001 §6, and ADR 008.
+  - Decided: ADR 008 is accepted with the seven named types, ordered
+    observations, immutable snapshots, and six statuses evaluated in a fixed
+    precedence. Observation success is defined separately from evidence yield,
+    cursor advancement, and coverage, so an empty successful check and a source
+    that never reported stay distinguishable. Health revisions and health
+    epochs are separate from ADR 007 ingestion identity, so a health write
+    never advances the evidence cursor or the accepted-batch sequence. The
+    freshness default is 300 seconds for enabled periodic Codex, Claude, and
+    Axinite pull checks and on-demand for Corbusier push, Axinite outbox, and
+    manual imports, with validated positive-whole-second overrides. Reports
+    join from the registry, are tenant- and workspace-authorized, paginated,
+    and free of locators, credentials, and transcript content.
+  - See the [ExecPlan](execplans/1-1-5-confirm-source-health-foundation.md),
+    [memoryd-design.md](memoryd-design.md) §§4, 7, 7.1, 12, 15, and 17, RFC
+    0001 §6, and
+    [ADR 008](adrs/adr-0008-source-health-and-coverage-foundation.md).
   - Success: evidence capture can distinguish missing source observations from
-    genuinely absent evidence before projection work starts.
+    genuinely absent evidence before projection work starts. Storage, collector
+    diagnostics, the `memory_health` surface, and the formal classifier kernel
+    remain roadmap 2.1.5, 2.3.3, 2.4.2, and 2.4.3.
 - [ ] 1.1.6. Record the postponed decision ledger.
   - Requires 1.1.1-1.1.5.
   - Explicitly move Oxigraph fallback policy to 5.1, Axinite write-back policy

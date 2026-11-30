@@ -1078,8 +1078,8 @@ their future owners, and works every case through to an expected outcome. None
 of it is implemented. The registry, observation, snapshot, and classifier code
 arrives with roadmap 1.2.1 and 2.1.5; collector diagnostics with 2.3.3; MCP
 exposure with 2.4.2, where ADR 016 already makes `memory_health` required for
-release 0.1, and observe-mode end-to-end checks with 2.4.3. This handoff must be
-corrected if it diverges from ADR 008 or the design.
+release 0.1, and observe-mode end-to-end checks with 2.4.3. This handoff must
+be corrected if it diverges from ADR 008 or the design.
 
 ### What source health must never conflate
 

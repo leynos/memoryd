@@ -84,15 +84,28 @@ likelihood); label all user-facing guidance as planned until runtime delivery.
   the PR (#68, drafted from `cf2c15c`).
 - [x] (2026-11-30) Obtain explicit execution approval. The operator directed
   implementation of this plan and marked it approved before execution began.
-- [ ] EP-M1: Ratify the source-health contract and synchronize design.
-  In progress: ADR 008 accepted; design §§4, 7, 7.1, 12, 15, 16, and 17
-  synchronized; RFC 0001 links the ADR; TOR §9 records the acceptance; roadmap
-  2.1.1 and 2.1.5 carry the new tables and owners.
-- [ ] EP-M2: Record conformance cases, proof sketches, and runtime handoffs.
-  In progress: the developers' guide carries the independent model, V1–V4,
-  worked outcomes, negative controls, fixture ownership, and owner map; the
-  users' guide states the planned behaviour and is labelled not implemented.
+- [x] (2026-11-30) EP-M1: Ratify the source-health contract and synchronize
+  design. ADR 008 is Accepted with the registry, observation, snapshot, epoch,
+  freshness, precedence, and report contracts. The design gains §7.1 and the
+  corresponding schema columns in §7, synchronizes §§4, 12, 15, 16, and 17, and
+  records the resolved freshness defaults. RFC 0001 defers to the ADR, TOR §9
+  records the acceptance, and roadmap 2.1.1 and 2.1.5 carry the new tables and
+  owners. Six gates passed against the candidate: `fmt`, `check-fmt`,
+  `markdownlint`, `nixie`, `lint`, and `test` (150 passed, zero skipped). Logs
+  use the `1-1-5-epm1` suffix.
+- [x] (2026-11-30) EP-M2: Record conformance cases, proof sketches, and runtime
+  handoffs. The developers' guide gains the independent model, V1–V4 with
+  witnesses and negative controls, a precedence table, twenty worked outcomes,
+  the two-tenant counterexample, the obligation-to-owner map, and the
+  proof-to-test relationship. The users' guide gains a planned source-health
+  section that names `memory_health` as the read surface and states throughout
+  that it is not implemented. Seven gates passed: `fmt`, `check-fmt`,
+  `markdownlint`, `nixie`, `lint`, `test` (150 passed, zero skipped), and
+  `typecheck`. Logs use the `1-1-5-epm2` suffix.
 - [ ] EP-M3: Reconcile documentation and mark roadmap 1.1.5 done.
+  In progress: roadmap 1.1.5 is checked with its decision summary; the deferral
+  audit confirms RFC 0006 remains Proposed and no runtime or proof artefact was
+  added.
 
 ## Surprises & discoveries
 
@@ -107,6 +120,20 @@ CodeGraph tools were unavailable after discovery. Wyvern used targeted file
 reads and shared evidence through context packs. `make lint` includes Rustdoc,
 Clippy, and Whitaker; `make test` selects nextest when installed. Use actual
 Makefile targets rather than simplified generic Cargo commands.
+
+Execution found that roadmap 1.1.4 completed on `main` (PR #69, ADR 016) before
+this branch was rebased. ADR 016 selects `memory_health` as one of the seven
+required release-0.1 MCP tools, so the conditional "if selected" wording
+inherited from planning is now stale and was corrected in ADR 008, the
+developers' guide, the users' guide, and this plan. This plan still does not
+ratify the tool set; it only notes the settled selection.
+
+`mapsplice` 0.1.0 could not address task `1.1.5`: `replace 1.1.5` and even
+`insert 1.1.6` reported `dangling_dependency`, and the one edit it did accept
+consumed the following `1.1.6` task and renumbered it. The roadmap checkbox and
+its decision summary were applied as a direct text edit confined to that one
+task, the same deviation recorded for 1.1.3. No structural roadmap edit was
+made.
 
 ## Decision log
 
@@ -129,11 +156,25 @@ Makefile targets rather than simplified generic Cargo commands.
 
 ## Outcomes & retrospective
 
-The reviewed planning draft passed its initial validation, including all 150
-tests. The final evidence update must pass the same gates before publication.
-No runtime behaviour, ADR acceptance, roadmap completion, or proof result is
-delivered yet. Record review reconciliation, validation evidence, and execution
-outcomes here as they become available.
+The approved execution delivered the decision slice. EP-M1 accepted ADR 008 and
+synchronized the design, RFC 0001, the terms of reference, and the roadmap.
+EP-M2 published the independent model, worked outcomes, negative controls, and
+owner map in the developers' guide, and the planned behaviour in the users'
+guide. EP-M3 marked roadmap 1.1.5 done after auditing the deferrals.
+
+What is delivered is a contract, not a capability. No source-health type,
+migration, repository, collector diagnostic, MCP tool, or proof exists, and
+`src/main.rs` is still the stub. RFC 0006 remains Proposed, so coverage
+expectations and omission scoring were not pulled forward. The five semantic
+lemmas V1–V4 and the proposed `make verify-source-health` target remain
+obligations of roadmap 2.1.5.
+
+The most useful planning decision was separating health revisions and epochs
+from ADR 007's ingestion identity. Rebasing exposed the second: roadmap 1.1.4
+landed on `main` mid-execution and settled `memory_health`, so conditional
+wording written under planning assumptions had to be corrected rather than left
+to mislead. The lesson is that a long-lived ratification branch should rebase
+before its final wording review, not only before publication.
 
 ## Context and orientation
 
@@ -328,14 +369,16 @@ developer-guide pagination conventions; apply authorization before pagination
 and counts, and use deterministic source ordering.
 
 Selected health surfaces share these normalized source semantics. `Health`
-provides the daemon contract; MCP tool inclusion remains governed by 1.1.4, and
-`memory_health`, if selected, is implemented by 2.4.2;
-`memoryd-collector health` adds safe collector diagnostics. Session browsing
-and later `memory_explain` may attach relevant source context without claiming
-coverage. Keep source state separate from daemon liveness and dependency
-health. Read-only reports do not trigger ingestion, projection, or provider
-I/O. Later observability uses structured `tracing` and low-cardinality
-`metrics`; identifiers and raw reasons must not become metric labels.
+provides the daemon contract. Roadmap 1.1.4 is now complete on `main` and ADR
+016 selects `memory_health` as one of the seven required release-0.1 tools, so
+that tool is the read surface and its implementation is owned by 2.4.2; this
+plan does not ratify the tool set itself. `memoryd-collector health` adds safe
+collector diagnostics. Session browsing and later `memory_explain` may attach
+relevant source context without claiming coverage. Keep source state separate
+from daemon liveness and dependency health. Read-only reports do not trigger
+ingestion, projection, or provider I/O. Later observability uses structured
+`tracing` and low-cardinality `metrics`; identifiers and raw reasons must not
+become metric labels.
 
 ## Verification plan
 
@@ -382,11 +425,11 @@ obligation; an unrelated model-only theorem is insufficient. No Verus milestone
 executes in this documentation slice. Roadmap 1.2.1 owns the model/type
 handoff; 2.1.5 owns the kernel and substantive proof delivery. That future
 milestone must add a project-standard `make verify-source-health` target
-invoking pinned Verus on `verification/source_health.rs`, without the dev-fast
-fragment, and pass it in addition to `make check-fmt`, `make lint`, and
-`make test`. The target and path are proposed future artefacts, not existing
-commands. Pin/setup instructions belong in the developers' guide. Do not add
-solver plumbing until actual verification conditions exist.
+invoking pinned Verus on `verification/source_health.rs`, and pass it in
+addition to `make check-fmt`, `make lint`, and `make test`. The target and path
+are proposed future artefacts, not existing commands. Pin/setup instructions
+belong in the developers' guide. Do not add solver plumbing until actual
+verification conditions exist.
 
 For V1, use two tenants sharing the same source identifier and distinct
 workspaces; a mutation dropping tenant filtering must be rejected. For V2, use
@@ -619,3 +662,11 @@ Revision note (2026-11-04): Recorded the successful initial gate run and made
 current health-epoch eligibility explicit in freshness and classification. The
 final candidate is revalidated before commit; publication evidence stays in the
 PR to avoid a self-referential commit hash in this living document.
+
+Revision note (2026-11-30): Execution completed. ADR 008 is accepted, the
+design, RFC 0001, terms of reference, and roadmap are synchronized, the guides
+carry the conformance and verification handoffs, and roadmap 1.1.5 is checked.
+The branch was rebased onto `main` after roadmap 1.1.4 landed there, so the
+conditional `memory_health` wording is replaced with ADR 016's settled
+selection. The `mapsplice` anchor refusal is recorded as a direct-edit
+deviation. No runtime work, dependency, or proof was added.
