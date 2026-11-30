@@ -1364,7 +1364,8 @@ precedence combinations, exact boundaries, overrides, no observations, disabled
 sources, empty reads, partial parses, skips, future times, and on-demand
 silence; `proptest` supplies time ranges, tenant permutations, retry and
 ordering sequences, and generation changes against an independent model oracle,
-with recorded class coverage. Kani adds little here and is not selected.
+with recorded class coverage and no generator that filters away material cases.
+Kani adds little here and is not selected.
 
 Real SQLite and unprivileged PostgreSQL tests cover scope, composite keys,
 restart, transaction rollback, and deterministic latest-snapshot selection. A

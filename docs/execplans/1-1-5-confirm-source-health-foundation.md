@@ -272,6 +272,12 @@ made.
 - 2026-12-01: A follow-up review of the assessment repairs reported one valid
   finding: the design's observation summary still called a never-reported source
   `unknown` without the higher-precedence `misconfigured` and `blocked` cases.
+- 2026-12-01: The assessment follow-up confirmed the four original findings
+  resolved and asked for the sequential gate evidence to be tied to the
+  assessed head and for one handoff detail restored. The developers' guide had
+  lost the requirement that a `proptest` generator must not filter away
+  material cases when the prose was condensed; it is restored, and gate logs
+  for the assessed head accompany the next reply.
 - 2026-11-30: Execution approved by operator direction, following the
   completed 1.1.3 precedent of documentation ratification plus guide handoff.
   The three milestones proceed as planned; runtime storage, collector
