@@ -230,6 +230,13 @@ made.
   the composite. The terms of reference applied the 300-second default to
   periodic checks generally; it now names the covered checks and keeps the
   explicit policy requirement for unknown providers.
+- 2026-11-30: A tenth round reported one major and one minor finding, both
+  valid. Nothing prevented a registry entry's workspace scope from changing
+  without a generation or epoch advance, which would have let one scope's
+  observations classify another's; workspace scope is now immutable after
+  registration and a move is a new registration that inherits no success. The
+  plan's own empty-success summary also lacked the precedence qualifier that
+  the ADR and design now carry.
 - 2026-11-30: Execution approved by operator direction, following the
   completed 1.1.3 precedent of documentation ratification plus guide handoff.
   The three milestones proceed as planned; runtime storage, collector
@@ -413,17 +420,18 @@ attempt is `unknown`. For periodic sources with usable failure but no success,
 report `degraded` until success, with freshness unknown. Never invent a
 deadline anchor.
 
-Successful empty checks are healthy within their freshness policy. Explicit
-policy skips are counted and disclosed; they are not parse failures or claims
-of full coverage. A partial read or rejected parse adds a degradation reason
-even when other records succeeded; the primary status follows the precedence
-above. Success anchored at 100 followed by a partial failure at 401 is stale
-with a parse-failure reason under a 300-second deadline. A later fully
-successful check clears current transient faults; historical error metadata
-must not keep it degraded. Disabled sources remain visible as blocked with an
-explicit disabled reason. Unconfigured providers produce no invented source
-rows; an empty registry reports no configured sources, not an aggregate
-assertion of health.
+Successful empty checks are healthy within their freshness policy and only when
+no higher-precedence condition applies; a disabled source with a fresh empty
+success is `blocked`. Explicit policy skips are counted and disclosed; they are
+not parse failures or claims of full coverage. A partial read or rejected parse
+adds a degradation reason even when other records succeeded; the primary status
+follows the precedence above. Success anchored at 100 followed by a partial
+failure at 401 is stale with a parse-failure reason under a 300-second
+deadline. A later fully successful check clears current transient faults;
+historical error metadata must not keep it degraded. Disabled sources remain
+visible as blocked with an explicit disabled reason. Unconfigured providers
+produce no invented source rows; an empty registry reports no configured
+sources, not an aggregate assertion of health.
 
 ### Reports and hexagonal boundaries (SH3, SH4)
 

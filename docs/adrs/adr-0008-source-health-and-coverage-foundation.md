@@ -112,6 +112,14 @@ it inspected, as the ordering rules below state. Provider payloads cannot
 create or change tenant authority. Unregistered or wrong-scope reports are
 rejected without registering sources implicitly.
 
+A registry entry's workspace scope is immutable once registered. Moving a
+source to a different workspace — or between a workspace and tenant-wide scope
+— is a new registration, not an edit, because the two scopes hold different
+evidence and the earlier facts must not be reported against the new one. A
+replacement registration starts with no inherited success. This avoids a scope
+change that advances neither the source generation nor the health epoch, which
+would otherwise let one scope's observations classify another's.
+
 A source-health snapshot preserves:
 
 - last successful discovery, read, and parse times;

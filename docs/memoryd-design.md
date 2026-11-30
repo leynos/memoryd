@@ -929,6 +929,10 @@ constraints on the outline follow from it and bind the migrations that roadmap
 - `source_registry.source_id` is unique within its tenant, so a provider or
   source identifier reused by two tenants is two registry entries. The
   tenant-scoped key is `(tenant_id, source_id)`.
+- A registry entry's workspace scope is immutable after registration. A move to
+  another workspace, or between a workspace and tenant-wide scope, is a new
+  registration that starts with no inherited success, so earlier facts are
+  never reported against a scope they were not observed in.
 - `workspace_id` is nullable and, where present, must belong to the same
   tenant. A null value means tenant-wide, which is an explicit scope rather
   than a wildcard. The workspace registry table does not exist at roadmap 2.1.1
