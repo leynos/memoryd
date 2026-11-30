@@ -25,7 +25,7 @@
   `docs/adrs/adr-0011-projection-activity-lineage.md`,
   `docs/adrs/adr-0012-durable-recall-audits.md`, and
   `docs/rfcs/rfc-0006-epistemic-health-empiricism-falsification-and-semirings.md`.
-- **Last substantive revision:** 2026-05-25.
+- **Last substantive revision:** 2026-11-30.
 
 ## 1. Problem statement
 
@@ -178,6 +178,8 @@ _Table 1: Research findings that shape the standalone design._
 | Evidence event      | Canonical record of an observed provider event, such as a user message, assistant message, tool call, compaction, approval, or file edit. |
 | Evidence reference  | Stable pointer to source path, line or byte range, provider session, event ordinal, and content hash.                                     |
 | Source health       | Tenant-scoped status for a configured source, including freshness, parse state, accessibility, lag, and last error.                       |
+| Source observation  | Bounded report of one attempted source check, ordered within a source generation and health epoch.                                        |
+| Health epoch        | Health-only ownership interval for one source; changing observer or re-enabling the source advances it and fences old reports.            |
 | Episode             | Bounded chronological memory unit materialized from raw evidence.                                                                         |
 | Semantic carrier    | Validated statement distilled from one or more episodes or document spans and used to support facts, concepts, profiles, or themes.       |
 | Claim               | Stable claim-bearing memory object with a canonical statement, claim kind, epistemic status, validity state, and support edges.           |
@@ -719,10 +721,34 @@ CREATE TABLE source_registry (
   provider TEXT NOT NULL,
   source_kind TEXT NOT NULL,
   source_uri TEXT NOT NULL,
-  expected_freshness_seconds INTEGER,
+  enabled INTEGER NOT NULL,
+  source_generation INTEGER NOT NULL,
+  health_epoch INTEGER NOT NULL,
+  freshness_mode TEXT NOT NULL,
+  freshness_deadline_seconds INTEGER,
+  freshness_cadence_seconds INTEGER,
+  freshness_allowance_seconds INTEGER,
   status TEXT NOT NULL,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
+);
+
+CREATE TABLE source_observation (
+  observation_id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  source_id TEXT NOT NULL,
+  workspace_id TEXT,
+  source_generation INTEGER NOT NULL,
+  health_epoch INTEGER NOT NULL,
+  health_revision INTEGER NOT NULL,
+  outcome TEXT NOT NULL,
+  check_started_at TEXT NOT NULL,
+  captured_at TEXT NOT NULL,
+  parsed_record_count INTEGER,
+  skipped_record_count INTEGER,
+  redacted_record_count INTEGER,
+  observed_lag_seconds INTEGER,
+  UNIQUE (tenant_id, source_id, source_generation, health_epoch, health_revision)
 );
 
 CREATE TABLE source_health_snapshot (
@@ -730,14 +756,30 @@ CREATE TABLE source_health_snapshot (
   tenant_id TEXT NOT NULL,
   source_id TEXT NOT NULL,
   workspace_id TEXT,
-  status TEXT NOT NULL,
+  source_generation INTEGER NOT NULL,
+  health_epoch INTEGER NOT NULL,
+  health_revision INTEGER NOT NULL,
+  observation_outcome TEXT NOT NULL,
+  freshness_mode TEXT NOT NULL,
+  freshness_deadline_seconds INTEGER,
+  freshness_anchor TEXT,
   last_successful_discovery TEXT,
   last_successful_read TEXT,
   last_successful_parse TEXT,
   last_cursor_update TEXT,
   observed_lag_seconds INTEGER,
-  last_error_code TEXT,
-  captured_at TEXT NOT NULL
+  parsed_record_count INTEGER,
+  skipped_record_count INTEGER,
+  redacted_record_count INTEGER,
+  captured_at TEXT NOT NULL,
+  UNIQUE (tenant_id, source_id, source_generation, health_epoch, health_revision)
+);
+
+CREATE TABLE source_health_reason (
+  tenant_id TEXT NOT NULL,
+  snapshot_id TEXT NOT NULL,
+  reason_code TEXT NOT NULL,
+  PRIMARY KEY (tenant_id, snapshot_id, reason_code)
 );
 
 CREATE TABLE raw_event (
@@ -876,6 +918,33 @@ engine policy: this logical contract is implemented through paired SQLite and
 PostgreSQL stores, with SQLite as the local default and PostgreSQL as the
 enterprise-ready deployment path._
 
+The source-health tables carry the contract accepted by
+[ADR 008](adrs/adr-0008-source-health-and-coverage-foundation.md). Four
+constraints on the outline follow from it and bind the migrations that roadmap
+2.1.1 writes.
+
+- `source_registry.source_id` is unique within its tenant, so a provider or
+  source identifier reused by two tenants is two registry entries. The
+  tenant-scoped key is `(tenant_id, source_id)`.
+- `workspace_id` is nullable and, where present, must belong to the same
+  tenant. A null value means tenant-wide, which is an explicit scope rather
+  than a wildcard. The registry table and the workspace registry from roadmap
+  2.2.4 need a composite foreign key of `(tenant_id, workspace_id)`.
+- Each observation and snapshot is keyed by tenant, source, source generation,
+  and health epoch, with a monotonically increasing health revision. The
+  evidence cursor and accepted-batch sequence are not part of that key and are
+  not advanced by a health write.
+- The snapshot's `(tenant_id, source_id, workspace_id, source_generation)`
+  reference must resolve to one registry entry. A cross-tenant reference is a
+  rejection, not a repair.
+
+`source_registry.status` is the pre-existing ambiguous column. Health never
+writes it; enabled state lives in `enabled` and health status is derived by the
+classifier. Freshness columns are null for on-demand mode; a periodic entry
+must carry a positive deadline, and a cadence plus allowance whose sum fits it.
+Strings, timestamps, and counts above are the logical contract; roadmap 2.1.1
+chooses concrete column types per backend.
+
 Idempotency keys are provider-specific:
 
 - Codex: `codex:{rollout_path}:{line_no}:{line_hash}`.
@@ -901,6 +970,107 @@ workspace identity and to a detector-independent content identity, so the Codex
 and Claude `{line_hash}` input must not cover redacted bytes; roadmap 2.2.3
 fixes the exact encoding. A correction or tombstone is a new versioned
 operation that references the earlier event rather than reusing its key.
+
+### 7.1 Source health
+
+[ADR 008](adrs/adr-0008-source-health-and-coverage-foundation.md) is the
+normative record of the source-health contract; this subsection and the schema
+outline above are derived summaries that must be corrected if they diverge.
+
+Source health answers one question: was the configured source observed, and if
+so, under what terms? It does not answer whether the world produced anything
+worth remembering. Those are different claims, and conflating them is the
+failure this substrate exists to prevent.
+
+#### 7.1.1 Observation, not evidence
+
+An observation is a bounded report of one attempted check. It says a check
+started, what the adapter saw, and how it ended. It is not evidence, does not
+create a `source_session`, and does not move an ingestion cursor. Empty
+successful checks are healthy within their policy and disclose zero new
+records; a source that never reported is `unknown`. An evidence count alone
+never changes health.
+
+Health reception is independent of ingestion acceptance. Only
+[ADR 007](adrs/adr-0007-standard-conversation-ingestion-port.md)'s durable
+acceptance advances the evidence cursor or the accepted-batch sequence. A
+health write that arrives between two accepted batches changes no batch
+identity, no cursor, and no replay key.
+
+#### 7.1.2 Ordering, epochs, and generations
+
+Each observation carries a health revision scoped by tenant, source, source
+generation, and health epoch. The registered authenticated observer allocates
+revisions at check start and persists them across restart. Observations are
+whole and ordered: an identical retry is a no-op, an older report cannot clear
+a newer fault, and two reports at the same identity conflict.
+
+The health epoch is health-only state. Disabling and re-enabling a source, or
+handing observation to a different registered observer, advances it; both fence
+old writers without touching ADR 007's source generation, evidence incarnation,
+or purge fence. A new generation or a new epoch starts with no inherited
+success.
+
+#### 7.1.3 Freshness
+
+For periodic checks the anchor is the daemon-established check start, captured
+before inspection and bound to the authenticated source, generation, epoch, and
+revision. Freshness age is query time minus that anchor for the latest
+successful completed check in the current generation and epoch. Age equal to
+the deadline is fresh; greater is stale. Read-only queries recompute age
+without mutation.
+
+The default is 300 seconds for enabled periodic Codex, Claude, and Axinite pull
+checks. That is a product default, not a provider guarantee. Corbusier push,
+Axinite outbox push, and manual imports are on-demand: no recurring deadline,
+and healthy means only that the last attempt succeeded. Per-source periodic
+overrides are positive whole seconds; zero and negative values are
+misconfigured. A periodic policy must fit its cadence plus a positive
+completion and delivery allowance inside the deadline.
+
+This measures an upper bound on time since successful inspection. It does not
+trust remote wall clocks, and it does not infer that a quiet push source is
+stale. A success with no verifiable anchor has unknown freshness and cannot be
+healthy under a periodic policy.
+
+#### 7.1.4 Classification
+
+Classification is total and ordered. Additional reasons accompany the primary
+status.
+
+| Order | Condition                                                                              | Status          |
+| ----- | -------------------------------------------------------------------------------------- | --------------- |
+| 1     | Invalid configuration                                                                  | `misconfigured` |
+| 2     | Disabled or inaccessible source                                                        | `blocked`       |
+| 3     | No usable observation in the current generation and epoch, invalid clock, or no anchor | `unknown`       |
+| 4     | Expired periodic success                                                               | `stale`         |
+| 5     | Current partial read, parse, or ingestion failure                                      | `degraded`      |
+| 6     | Successful completed check                                                             | `healthy`       |
+
+_Table 6: Source-health precedence._
+
+A usable failure before any success is `degraded`; no attempt at all is
+`unknown`. A later fully successful check clears the current transient fault,
+and historical error metadata does not keep the source degraded. Explicit
+policy skips are counted and disclosed; they are neither a parse failure nor a
+claim of full coverage. An empty registry reports no configured sources rather
+than an aggregate assertion of health.
+
+#### 7.1.5 Reports
+
+A report evaluates at a query time and returns source identity and kind,
+workspace scope, enabled state, status, normalized reasons, freshness policy
+and age, success times, lag, and skip counts. It enumerates authorized
+configured sources by joining from the registry, so a source with no snapshot
+still appears. Cross-tenant identifiers yield no data and no identifying error.
+Protected locators, credentials, free-form provider errors, and transcript
+content never appear.
+
+The report distinguishes no matching evidence, no configured source, and a
+configured source not observed. It cannot prove absence outside the observed
+scope and time. Storage and query failures are errors, not empty healthy
+reports. Listing is bounded and paginated after authorization, with
+deterministic source ordering.
 
 ## 8. Projection and storage model
 
@@ -939,7 +1109,7 @@ _Figure 4: Projection pipeline from evidence to recall-serving artefacts._
 | Qdrant              | Vector indexes and denormalized serving payloads for episodes, summaries, semantic carriers, themes, and profiles | Truth, provenance, or retraction authority                               |
 | Chutoro checkpoints | Rebuildable clustering acceleration state                                                                         | Durable memory identity or theme membership authority                    |
 
-_Table 6: Store authority boundaries._
+_Table 7: Store authority boundaries._
 
 Every store boundary is tenant-aware. Evidence rows carry `tenant_id`; Oxigraph
 named graphs include tenant and workspace; Qdrant payloads and collection names
@@ -1070,7 +1240,7 @@ The default policy starts in shadow mode:
 | `split_cooldown`          | `1h`    | Prevents repeated churn in the same dense region.          |
 | `merge_cooldown`          | `1h`    | Prevents repeated merge oscillation.                       |
 
-_Table 7: Initial theme-management policy._
+_Table 8: Initial theme-management policy._
 
 ## 10. Recall
 
@@ -1087,7 +1257,7 @@ Required recall profiles:
 | `hierarchical_v2` | Default top-down theme, semantic-carrier, and episode retrieval.                                              |
 | `evidence_v2`     | Hierarchical recall with optional model-assisted expansion gating.                                            |
 
-_Table 8: Recall profiles._
+_Table 9: Recall profiles._
 
 The daemon returns context blocks, selected theme IDs, selected semantic IDs,
 selected episode IDs, provenance references, fallback reasons, and a selection
@@ -1125,7 +1295,7 @@ required tools; a read-only server advertises only the four reads. The
 | `memory_profile`        | Read/write | Deferred    | Read or update stable profile material.                                   |
 | `memory_health`         | Read       | Required    | Report daemon, dependency, collector, and theme state.                    |
 
-_Table 9: MCP tool surface and release-0.1 disposition._
+_Table 10: MCP tool surface and release-0.1 disposition._
 
 A required tool name does not imply every target-v1 operand kind. In release
 0.1, `memory_retract` withdraws curated memories and rejects graph facts,
@@ -1173,6 +1343,14 @@ Internal methods are grouped by envelope kind:
   `ListSessions`, `ExplainMemory`, and `Health`.
 - Schedules: `ScheduleConsolidation`, `ScheduleProjectionRepair`,
   `ScheduleReembedding`, and `ScheduleThemeRefresh`.
+
+Source health travels through the `Health` query and through a registry-joined
+source listing; both are read-only, require `memory.read`, and recompute
+freshness age at the request's evaluation time without mutating state. A
+collector reports observations through a domain-owned reporting boundary at the
+application edge, not by writing the query surface's structures. The envelope
+names and any claim or observation encoding remain roadmap 1.2.5 and 2.1.5
+work; §7.1 fixes their semantics.
 
 Capability scopes:
 
@@ -1241,6 +1419,12 @@ Dependency failures degrade by use case:
   requested.
 - Qdrant down during health: `Health` reports dependency state, queue depth,
   and last successful index operation without blocking on repair.
+
+Source health is not a dependency of this table. §7.1's reports read only the
+registry, observations, and snapshots, so they stay available when Qdrant,
+Ollama, or Oxigraph are down, and a healthy source report never implies a
+healthy projection pipeline. `Health` keeps source state, daemon liveness, and
+dependency state as separate sections of its response.
 
 Projection catch-up is bounded. Active mode uses configurable maximum
 concurrent projection jobs, maximum catch-up batch size, and pause intervals
@@ -1414,7 +1598,7 @@ already enforced.
 | Property                     | Verification method                                                                                       | Scope                                                                           |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | Ingestion idempotency        | Property tests over provider paths, offsets, line hashes, hook retries, and import request IDs            | `source_cursor`, `raw_event`, `raw_span`, and `ingest_job` writes               |
-| Source health                | Provider dropout, stale cursor, parse error, and inaccessible source fixtures                             | Source registry, health snapshots, collector health, and MCP health             |
+| Source health                | Verus classifier kernel, property histories, and provider dropout, parse error, and access fixtures       | Source registry, observations, snapshots, collector health, and MCP health      |
 | Projection provenance        | Property tests and fixture-based replay that reject semantic carriers with unresolved support references  | Extractor outputs, validator, Qdrant writes, and Oxigraph writes                |
 | Claim support edges          | Fixture replay that rejects dangling, stale, redacted, cross-tenant, and unsupported support relations    | Claims, support edges, validator, graph provenance, and explanations            |
 | Recall audits                | Mode-combination fixtures for disabled, sampled, decision-relevant, errors-only, and full audit paths     | Recall use case, policy, redaction, persistence, purge, and MCP requests        |
@@ -1424,7 +1608,7 @@ already enforced.
 | Purge confirmation           | Capability, empty-input, mismatch, stale-preview, and backup-acknowledgement fixtures                     | Purge use case, confirmation policy, scope fencing, and ingestion tombstone     |
 | Tenant isolation             | Two-tenant fixtures and adapter contract tests for read, write, recall, repair, and purge paths           | Request context, persistence, Qdrant, Oxigraph, Chutoro, MCP, and RPC           |
 
-_Table 10: Design-level verification targets._
+_Table 11: Design-level verification targets._
 
 The integration surface is combinatorial: provider (`codex`, `claude_code`,
 `axinite`, `manual`) × daemon mode (`observe`, `project_shadow`,
@@ -1471,6 +1655,7 @@ without evidence or disposition.
    - [ADR 005](adrs/adr-0005-hexagonal-architecture-boundary.md)
    - [ADR 006](adrs/adr-0006-tenant-isolation-and-corbusier-context.md)
    - [ADR 007](adrs/adr-0007-standard-conversation-ingestion-port.md)
+   - [ADR 008](adrs/adr-0008-source-health-and-coverage-foundation.md)
 2. **Dear Diary parity through the daemon.** Add curated writes, flat recall,
    durable recall audit modes, retraction, Qdrant indexing, and audit records
    without exposing collection names through MCP. The checkpoint's MCP surface
@@ -1541,7 +1726,20 @@ without evidence or disposition.
   has been derived yet, so no earlier derivation needs migrating.
 - Define the Chutoro checkpoint format and acceptable theme-ID churn during
   rebuild.
-- Define source-health freshness defaults for each provider.
+- Resolved: source-health freshness defaults.
+  [ADR 008](adrs/adr-0008-source-health-and-coverage-foundation.md) fixes the
+  300-second product default for enabled periodic Codex, Claude, and Axinite
+  pull checks, the on-demand default for Corbusier push, Axinite outbox, and
+  manual imports, the positive-whole-second override rule, and the requirement
+  that a periodic cadence plus allowance fit inside its deadline. Validated
+  per-source overrides and the numeric report and reason limits remain runtime
+  work in 2.1.5 and 2.3.3, not design questions.
+  - Resolved: the source-health field, ownership, ordering, freshness, and
+  report contract. ADR 008 accepts the seven domain types, the six statuses and
+  their precedence, health-only revisions and epochs separate from ADR 007
+  ingestion identity, and registry-joined paginated reporting. Runtime
+  implementation, collector diagnostics, MCP exposure, and the formal kernel
+  remain in 1.2.1, 2.1.5, 2.3.3, 2.4.2, and 2.4.3.
 - Define recall-audit retention defaults and whether redacted query text is
   ever stored by default.
 - Define the operator backup format used before irreversible purge.

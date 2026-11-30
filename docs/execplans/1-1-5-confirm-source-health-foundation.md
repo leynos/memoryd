@@ -1,6 +1,7 @@
 # Confirm the source-health foundation for observe mode
 
-Status: DRAFT — awaiting explicit approval before execution.
+Status: APPROVED — execution authorized on 2026-11-30; documentation
+ratification only, no runtime behaviour claimed.
 
 This living plan keeps Constraints, Tolerances, Risks, Progress, Surprises &
 discoveries, Decision log, Outcomes & retrospective, Conformance basis, and
@@ -79,9 +80,14 @@ likelihood); label all user-facing guidance as planned until runtime delivery.
   `/tmp/{gate}-memoryd-1-1-5-plan.out`. Cargo reported the existing non-fatal
   redundant-homepage manifest warning. Final evidence and wording updates
   require the same sequential gates before publication.
-- [ ] Publish the gated draft; publication evidence accompanies the PR.
-- [ ] Obtain explicit execution approval.
+- [x] (2026-11-04) Publish the gated draft; publication evidence accompanies
+  the PR (#68, drafted from `cf2c15c`).
+- [x] (2026-11-30) Obtain explicit execution approval. The operator directed
+  implementation of this plan and marked it approved before execution began.
 - [ ] EP-M1: Ratify the source-health contract and synchronize design.
+  In progress: ADR 008 accepted; design §§4, 7, 7.1, 12, 15, 16, and 17
+  synchronized; RFC 0001 links the ADR; TOR §9 records the acceptance; roadmap
+  2.1.1 and 2.1.5 carry the new tables and owners.
 - [ ] EP-M2: Record conformance cases, proof sketches, and runtime handoffs.
 - [ ] EP-M3: Reconcile documentation and mark roadmap 1.1.5 done.
 
@@ -112,6 +118,11 @@ Makefile targets rather than simplified generic Cargo commands.
 - 2026-11-04: Keep formal obligations as independent specifications here.
   The later implementation must prove the pure policy and test its adapters;
   documentation ratification does not claim any theorem is discharged.
+- 2026-11-30: Execution approved by operator direction, following the
+  completed 1.1.3 precedent of documentation ratification plus guide handoff.
+  The three milestones proceed as planned; runtime storage, collector
+  diagnostics, MCP exposure, and the Verus kernel remain with their named later
+  owners.
 
 ## Outcomes & retrospective
 

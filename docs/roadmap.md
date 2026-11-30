@@ -294,10 +294,10 @@ adapter and replay path. See memoryd-design.md §7 and RFC 0001.
 - [ ] 2.1.1. Implement evidence inbox migrations and repository APIs.
   - Requires 1.1.1, 1.2.6, 1.2.7, and 1.2.8.
   - Cover `source_session`, `source_cursor`, `raw_event`, `raw_span`,
-    `source_registry`, `source_health_snapshot`, `ingest_job`,
-    `projection_state`, and `audit_log`. Add `projection_activity` and
-    `recall_audit` migrations in the projection and recall slices that first
-    use them.
+    `source_registry`, `source_observation`, `source_health_snapshot`,
+    `source_health_reason`, `ingest_job`, `projection_state`, and `audit_log`.
+    Add `projection_activity` and `recall_audit` migrations in the projection
+    and recall slices that first use them.
   - Include `tenant_id` on tenant-owned rows and tenant-scoped uniqueness for
     idempotency keys, source sessions, workspace-owned names, and audit
     records.
@@ -328,13 +328,20 @@ adapter and replay path. See memoryd-design.md §7 and RFC 0001.
     workspace, target, decision, reason, and timestamp.
 - [ ] 2.1.5. Implement source registry and source-health repository APIs.
   - Requires 2.1.1 and 2.1.2.
-  - Store configured source entries, health snapshots, freshness expectations,
-    last successful discovery, last read, last parse, cursor update, lag, and
-    normalized error codes inside the caller's tenant context.
-  - See memoryd-design.md §§4, 7, 12, and 15, RFC 0001 §6, and ADR 008.
+  - Store configured source entries, ordered observations, health snapshots,
+    health-only revisions and epochs, freshness policy and anchors, last
+    successful discovery, read, and parse, cursor update, lag, skip and
+    redaction counts, and normalized reason codes inside the caller's tenant
+    context.
+  - Implement the pure classifier and its substantive Verus proof, the
+    property histories behind it, and the numeric report and reason limits the
+    runtime enforces. Health writes must not advance the evidence cursor or the
+    accepted-batch sequence.
+  - See memoryd-design.md §§4, 7, 7.1, 12, and 15, RFC 0001 §6, and ADR 008.
   - Success: adapters can report healthy, stale, blocked, misconfigured,
     degraded, and unknown source states without exposing provider-specific
-    structures to application services.
+    structures to application services, and the classifier's scope, ageing,
+    and ordering lemmas pass their proof target alongside repository tests.
 
 ### 2.2. Capture provider evidence through bounded adapters
 
