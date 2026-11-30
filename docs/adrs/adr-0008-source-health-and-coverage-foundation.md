@@ -43,15 +43,14 @@ tenant's health leaks into another's.
 ## Decision drivers
 
 - Source freshness and parse failures are broadly useful before semantic
-  projection exists.
-- Health data must be tenant-scoped and workspace-aware.
+  projection exists, and health data must be tenant- and workspace-scoped.
 - Provider-specific discovery remains in adapters.
-- The daemon must own the normalized source-health vocabulary.
-- Read surfaces should expose missing or stale sources without exposing raw
-  transcript content.
-- The design must preserve the hexagonal dependency rule from
-  [ADR 005](adr-0005-hexagonal-architecture-boundary.md) and the tenant
-  boundary from [ADR 006](adr-0006-tenant-isolation-and-corbusier-context.md).
+- The daemon owns the normalized source-health vocabulary, and read surfaces
+  expose missing or stale sources without raw transcript content, while
+  preserving [ADR 005](adr-0005-hexagonal-architecture-boundary.md)'s
+  dependency rule and
+  [ADR 006](adr-0006-tenant-isolation-and-corbusier-context.md)'s tenant
+  boundary.
 - Source health must work without projection, Qdrant, Ollama, raw transcripts,
   or evidence-text reads.
 - Health reporting must not disturb the ingestion acceptance, cursor, and

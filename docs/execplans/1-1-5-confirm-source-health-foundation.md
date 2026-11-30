@@ -278,6 +278,13 @@ made.
   lost the requirement that a `proptest` generator must not filter away
   material cases when the prose was condensed; it is restored, and gate logs
   for the assessed head accompany the next reply.
+- 2026-12-01: The CodeRabbit CLI allowance was exhausted mid-round and
+  recovered after the documented randomised cooldown (an 8-minute service
+  advice produced a 27-minute sampled wait) and a single retry, which reported
+  one valid finding: the users' guide described a health report as listing
+  every authorized source without saying the listing is paginated. The guide
+  now states that listings are bounded and paginated after authorization, in a
+  deterministic order.
 - 2026-11-30: Execution approved by operator direction, following the
   completed 1.1.3 precedent of documentation ratification plus guide handoff.
   The three milestones proceed as planned; runtime storage, collector

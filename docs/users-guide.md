@@ -344,17 +344,19 @@ source, its interval plus a completion allowance must fit inside the deadline:
 
 `memory_health`, named in [MCP tool surface](#mcp-tool-surface-planned) and
 selected for release 0.1 by
-[ADR 016](adrs/adr-0016-minimum-public-mcp-tool-set.md), is the read surface
-for this state; source health is one section of it, separate from daemon
-liveness and dependency health.
+[ADR 016](adrs/adr-0016-minimum-public-mcp-tool-set.md), is the read surface;
+source health is one section of it, separate from daemon liveness and
+dependency health.
 
-A report is evaluated at a stated time and lists every configured source you
-are authorized to see, whether or not it has ever reported: identity and kind,
+A report is evaluated at a stated time and lists the configured sources you are
+authorized to see, whether or not they have ever reported: identity and kind,
 workspace, enabled state, status, reasons, freshness policy and age, last
 successful discovery, read, and parse times, measured lag, and counts of
-skipped or redacted records. It never contains file paths, credentials,
-provider error text, or transcript content, and skipped records appear as a
-count rather than a list.
+skipped or redacted records. Listings are bounded and paginated after
+authorization in a deterministic order, so a large registry spans several
+pages; the first page is not the whole answer. It never contains file paths,
+credentials, provider error text, or transcript content, and skipped records
+appear as a count rather than a list.
 
 A report keeps two conditions distinct on its own: no configured source, and a
 configured source that was never observed. Whether any *matching* evidence
@@ -364,8 +366,8 @@ never turned into an empty or healthy answer.
 
 ### Worked examples
 
-The examples below use abstract times in seconds. They are illustrations of the
-contract, not output from a running daemon.
+These use abstract times in seconds and illustrate the contract, not output
+from a running daemon.
 
 - **Quiet but healthy.** A Codex source started a check at time 100 and found
   no new evidence. Age runs from that check start, so at time 400 it reports
