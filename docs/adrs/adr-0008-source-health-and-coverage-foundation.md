@@ -209,7 +209,8 @@ primary status.
 2. A disabled or inaccessible source is `blocked`.
 3. No usable observation in the current source generation and health epoch, an
    invalid clock, or a successful periodic observation with an unverifiable
-   anchor is `unknown`.
+   anchor is `unknown`. The anchor condition applies only to periodic
+   successes; an on-demand success has no anchor to verify.
 4. An expired periodic success is `stale`.
 5. A current partial read, parse, or ingestion failure is `degraded`.
 6. Otherwise a successful completed check is `healthy`.

@@ -928,8 +928,11 @@ constraints on the outline follow from it and bind the migrations that roadmap
   tenant-scoped key is `(tenant_id, source_id)`.
 - `workspace_id` is nullable and, where present, must belong to the same
   tenant. A null value means tenant-wide, which is an explicit scope rather
-  than a wildcard. The registry table and the workspace registry from roadmap
-  2.2.4 need a composite foreign key of `(tenant_id, workspace_id)`.
+  than a wildcard. The workspace registry table does not exist at roadmap 2.1.1
+  — roadmap 2.2.4 owns it — so 2.1.1 enforces same-tenant ownership with an
+  adapter check on write and on read, and the composite
+  `(tenant_id, workspace_id)` foreign key is added with the registry in 2.2.4.
+  Until then, no migration may reference a table it cannot create.
 - Each observation and snapshot is keyed by tenant, source, source generation,
   and health epoch, with a monotonically increasing health revision. The
   evidence cursor and accepted-batch sequence are not part of that key and are
@@ -1038,14 +1041,14 @@ healthy under a periodic policy.
 Classification is total and ordered. Additional reasons accompany the primary
 status.
 
-| Order | Condition                                                                              | Status          |
-| ----- | -------------------------------------------------------------------------------------- | --------------- |
-| 1     | Invalid configuration                                                                  | `misconfigured` |
-| 2     | Disabled or inaccessible source                                                        | `blocked`       |
-| 3     | No usable observation in the current generation and epoch, invalid clock, or no anchor | `unknown`       |
-| 4     | Expired periodic success                                                               | `stale`         |
-| 5     | Current partial read, parse, or ingestion failure                                      | `degraded`      |
-| 6     | Successful completed check                                                             | `healthy`       |
+| Order | Condition                                                                  | Status          |
+| ----- | -------------------------------------------------------------------------- | --------------- |
+| 1     | Invalid configuration                                                      | `misconfigured` |
+| 2     | Disabled or inaccessible source                                            | `blocked`       |
+| 3     | No usable observation, invalid clock, or a periodic success with no anchor | `unknown`       |
+| 4     | Expired periodic success                                                   | `stale`         |
+| 5     | Current partial read, parse, or ingestion failure                          | `degraded`      |
+| 6     | Successful completed check                                                 | `healthy`       |
 
 _Table 6: Source-health precedence._
 

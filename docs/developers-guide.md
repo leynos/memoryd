@@ -1129,14 +1129,14 @@ omits the representation relationship discharges nothing.
 Classification is total and ordered; the first matching case wins and
 additional reasons are retained alongside it.
 
-| Order | Case                                                          | Status          |
-| ----- | ------------------------------------------------------------- | --------------- |
-| 1     | Configuration is invalid                                      | `misconfigured` |
-| 2     | Source is disabled, or access is denied                       | `blocked`       |
-| 3     | No usable observation, invalid clock, or no verifiable anchor | `unknown`       |
-| 4     | Periodic success is older than its deadline                   | `stale`         |
-| 5     | Current partial read, parse, or ingestion failure             | `degraded`      |
-| 6     | Successful completed check                                    | `healthy`       |
+| Order | Case                                                                                  | Status          |
+| ----- | ------------------------------------------------------------------------------------- | --------------- |
+| 1     | Configuration is invalid                                                              | `misconfigured` |
+| 2     | Source is disabled, or access is denied                                               | `blocked`       |
+| 3     | No usable observation, invalid clock, or a periodic success with no verifiable anchor | `unknown`       |
+| 4     | Periodic success is older than its deadline                                           | `stale`         |
+| 5     | Current partial read, parse, or ingestion failure                                     | `degraded`      |
+| 6     | Successful completed check                                                            | `healthy`       |
 
 _Table 5: Source-health precedence, in evaluation order._
 

@@ -323,8 +323,9 @@ source looks exactly like a quiet world.
 
 *Table 1: Source-health states.*
 
-When more than one applies, the order above is the precedence: a disabled
-source reports `blocked` even if it was also stale, and an invalid
+When more than one applies, the precedence order is `misconfigured`, then
+`blocked`, then `unknown`, then `stale`, then `degraded`, then `healthy`: a
+disabled source reports `blocked` even if it was also stale, and an invalid
 configuration reports `misconfigured` before anything else. A source can carry
 extra reasons alongside its main state, so a stale source can also report a
 recent parse failure.
@@ -377,16 +378,18 @@ answer.
 The examples below use abstract times in seconds. They are illustrations of the
 contract, not output from a running daemon.
 
-- **Quiet but healthy.** A Codex source completed a check at time 100 and found
-  no new records. At time 400 it reports `healthy` with zero new records. The
-  state is fresh because the age is exactly 300 seconds, which is within the
-  deadline. At time 401 the same source reports `stale`.
+- **Quiet but healthy.** A Codex source started a check at time 100, finished
+  it, and found no new records. Age is measured from that check start, so at
+  time 400 it reports `healthy` with zero new records and an age of exactly 300
+  seconds, which is within the deadline. At time 401 the same source reports
+  `stale`.
 - **Never observed.** Another configured source has not been checked at all. At
   time 400 it reports `unknown` with reason `not_observed`. It is not reported
   as healthy and not reported as having no evidence.
-- **Stale plus a fault.** The same source succeeds at time 100 and then hits a
-  partial parse at time 401. It reports `stale` with a parse-failure reason:
-  the state follows precedence, and the reason survives alongside it.
+- **Stale plus a fault.** The same source started a successful check at time
+  100 and then hits a partial parse at time 401. It reports `stale` with a
+  parse-failure reason: the state follows precedence, and the reason survives
+  alongside it.
 - **Degraded, then recovered.** A source fails before it ever succeeds; it
   reports `degraded` with unknown freshness. After a complete successful check
   it returns to `healthy`, and the earlier failure stops affecting its state.
