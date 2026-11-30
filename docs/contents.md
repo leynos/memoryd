@@ -27,17 +27,19 @@ set.
   selection in ADR 016, its deliberate rejection contracts, and the
   verification handoffs to the runtime slices.
 - [Source-health foundation plan](execplans/1-1-5-confirm-source-health-foundation.md)
-  proposes the roadmap 1.1.5 observation, freshness, tenant, and health-report
-  contracts, with verification handoffs; execution awaits approval.
+  records the approved roadmap 1.1.5 decision slice: the accepted source-health
+  observation, freshness, tenant, and health-report contracts, with worked
+  outcomes and verification handoffs, and no runtime behaviour.
 - [Users' guide](users-guide.md) explains how to use Memoryd, the planned local
   safety defaults for workspace identity, redaction, and purge, the planned
-  conversation-ingestion behaviour, the planned MCP tool surface, and its
-  public build and test commands.
+  conversation-ingestion and source-health behaviour, the planned MCP tool
+  surface, and its public build and test commands.
 - [Developers' guide](developers-guide.md) explains the local workflow and
   implementation tooling for contributors, including where the local safety
   policy belongs, the conversation-ingestion producer mappings and fixture
-  obligations, the MCP tool-surface catalogue and refusal contract, and the
-  proof-to-test handoffs that implement them.
+  obligations, the MCP tool-surface catalogue and refusal contract, the
+  source-health obligations and proof handoffs, and the proof-to-test
+  relationships that implement them.
 - [Repository layout](repository-layout.md) explains Memoryd's top-level files,
   directories, and ownership boundaries.
 - [Documentation style guide](documentation-style-guide.md) defines the
@@ -87,8 +89,9 @@ set.
   records the canonical conversation-source and ingestion ports used by
   Corbusier, Axinite, Codex, Claude, and manual import adapters.
 - [ADR 008: Source health and coverage foundation](adrs/adr-0008-source-health-and-coverage-foundation.md)
-  records the pre-1.0 source-health substrate for freshness, parse, and
-  accessibility diagnostics.
+  records the accepted pre-1.0 source-health substrate: the registry,
+  observation, snapshot, freshness, status-precedence, and report contracts for
+  freshness, parse, and accessibility diagnostics.
 - [ADR 009: Claim identity and interpretive kind](adrs/adr-0009-claim-identity-and-interpretive-kind.md)
   records stable claim identity and claim-kind labels for claim-bearing memory.
 - [ADR 010: Typed support edges](adrs/adr-0010-typed-support-edges.md) records

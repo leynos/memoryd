@@ -89,6 +89,9 @@ likelihood); label all user-facing guidance as planned until runtime delivery.
   synchronized; RFC 0001 links the ADR; TOR §9 records the acceptance; roadmap
   2.1.1 and 2.1.5 carry the new tables and owners.
 - [ ] EP-M2: Record conformance cases, proof sketches, and runtime handoffs.
+  In progress: the developers' guide carries the independent model, V1–V4,
+  worked outcomes, negative controls, fixture ownership, and owner map; the
+  users' guide states the planned behaviour and is labelled not implemented.
 - [ ] EP-M3: Reconcile documentation and mark roadmap 1.1.5 done.
 
 ## Surprises & discoveries

@@ -1068,6 +1068,361 @@ MCP client once a server exists; neither is a dependency or gate here. The
 ExecPlan records their configuration and limits, and adopting either belongs to
 the MCP crate owner in 1.2.2 onwards.
 
+## Source health contracts
+
+[ADR 008](adrs/adr-0008-source-health-and-coverage-foundation.md) is the
+normative record of the source-health foundation; the design document's §7
+schema outline and §7.1 semantics are derived summaries. This section is the
+implementor handoff: it names the independent model, states the obligations and
+their future owners, and works every case through to an expected outcome. None
+of it is implemented. The registry, observation, snapshot, and classifier code
+arrives with roadmap 1.2.1 and 2.1.5; collector diagnostics with 2.3.3; MCP
+exposure with 2.4.2, where ADR 016 already makes `memory_health` required for
+release 0.1, and observe-mode end-to-end checks with 2.4.3. This handoff must be
+corrected if it diverges from ADR 008 or the design.
+
+### What source health must never conflate
+
+Health answers whether a configured source was observed and under what terms.
+It does not answer whether anything worth remembering happened. Four quantities
+are distinct and must stay distinct in code, storage, and reports:
+
+- **Observation success** — a check ran to completion and reported its term.
+- **Evidence yield** — how many events the check accepted into evidence.
+- **Cursor position** — the ingestion resume point, owned by ADR 007's
+  acceptance path.
+- **Coverage** — whether the observed scope could have contained everything
+  that mattered. This is explicitly not claimed by this ADR.
+
+A successful empty check therefore has observation success, zero evidence
+yield, an unchanged cursor, and no coverage claim. That combination is
+`healthy` and must remain distinguishable from a source that never reported.
+
+### Independent model
+
+Model a finite registry `R` keyed by tenant and source, an ordered observation
+history `O` per source generation and health epoch, query authority `A`, and
+evaluation time `t`. Let `visible(A, R)` be the authorized registry subset.
+
+Normalize the latest admissible observation into diagnostic facts `F`, which
+retains prior success facts unless the generation or epoch changed. Define
+`classify(F, policy, t)` by the ordered cases in Table 5, independently of any
+database or Rust representation. Evidence content is not an input to
+classification; neither is the evidence count.
+
+Preconditions are valid authority, registered source ownership, structurally
+valid inputs, and admissible observation identity and order. The policy input
+is a tagged valid policy or an explicit configuration diagnostic, so invalid
+configuration and clock anomalies are classifier inputs rather than excluded
+preconditions. Postconditions are one of the six statuses with reasons, no
+change to evidence or cursors caused by a health transition, and reports
+restricted to `visible(A, R)`.
+
+Represent database nulls as optional values, seconds as checked non-negative
+integers, and immutable snapshot ownership as a composite relation. Refinement
+must connect executable facts and times to this abstract state, including
+checked arithmetic and the current generation and epoch; a spec mirror that
+omits the representation relationship discharges nothing.
+
+### Status vocabulary and precedence
+
+Classification is total and ordered; the first matching case wins and
+additional reasons are retained alongside it.
+
+| Order | Case                                                          | Status          |
+| ----- | ------------------------------------------------------------- | --------------- |
+| 1     | Configuration is invalid                                      | `misconfigured` |
+| 2     | Source is disabled, or access is denied                       | `blocked`       |
+| 3     | No usable observation, invalid clock, or no verifiable anchor | `unknown`       |
+| 4     | Periodic success is older than its deadline                   | `stale`         |
+| 5     | Current partial read, parse, or ingestion failure             | `degraded`      |
+| 6     | Successful completed check                                    | `healthy`       |
+
+_Table 5: Source-health precedence, in evaluation order._
+
+Case 3 covers three independently reachable inputs: the source has no usable
+observation in the current generation and epoch, the clock is invalid, or a
+periodic success carries no verifiable anchor. A usable failure before any
+success is `degraded`; the complete absence of an attempt is `unknown`. A later
+fully successful check clears a current transient fault, and historical error
+metadata does not keep a source degraded.
+
+### Worked outcomes
+
+Every row below is an independently specified expectation. The `f` column marks
+the freshness mode: `P` periodic with the stated deadline in seconds, `O`
+on-demand. Times are abstract seconds from a fixed origin.
+
+| Case                        | f      | Facts                                                        | t    | Expected                          |
+| --------------------------- | ------ | ------------------------------------------------------------ | ---- | --------------------------------- |
+| Empty success, fresh        | `P300` | success anchored 100, parsed 0, skipped 0                    | 400  | `healthy`, zero new records       |
+| Empty success, boundary     | `P300` | success anchored 100                                         | 400  | `healthy`; age 300 is fresh       |
+| Empty success, past         | `P300` | success anchored 100                                         | 401  | `stale`                           |
+| Never observed              | `P300` | no observation                                               | 400  | `unknown`, reason `not_observed`  |
+| Failure before any success  | `P300` | usable failure at 380                                        | 400  | `degraded`, freshness unknown     |
+| Partial parse after success | `P300` | success anchored 100; partial parse at 401                   | 401  | `stale` plus parse reason         |
+| Partial parse, still fresh  | `P300` | success anchored 300; partial parse at 400                   | 400  | `degraded`, parse reason          |
+| Recovery                    | `P300` | success anchored 100; failure 401; full success anchored 420 | 421  | `healthy`                         |
+| Disabled                    | `P300` | enabled false, prior success anchored 100                    | 400  | `blocked`, reason `disabled`      |
+| Inaccessible                | `P300` | enabled true, access denied at 390                           | 400  | `blocked`, reason `access_denied` |
+| Misconfigured               | `P0`   | deadline 0                                                   | 400  | `misconfigured`                   |
+| Cadence too long            | `P300` | cadence 600, allowance 60                                    | 400  | `misconfigured`                   |
+| Cadence fits                | `P660` | cadence 600, allowance 60, success anchored 500              | 700  | `healthy`; age 200 is fresh       |
+| Lost anchor across restart  | `P300` | success with no retained anchor                              | 400  | `unknown`, reason `no_anchor`     |
+| Future anchor               | `P300` | anchor 450, query 400                                        | 400  | `unknown`, reason `clock_skew`    |
+| On-demand, last ok          | `O`    | success anchored 100                                         | 9999 | `healthy`, freshness unassessed   |
+| On-demand, last failed      | `O`    | usable failure at 100, prior success at 50                   | 9999 | `degraded`                        |
+| On-demand, silent           | `O`    | success anchored 100, no events since                        | 9999 | `healthy`; silence proves nothing |
+| Skips recorded              | `P300` | success anchored 390, parsed 4, skipped 2, redacted 1        | 400  | `healthy`, skip count 2           |
+
+_Table 6: Worked source-health outcomes._
+
+The on-demand rows are the reason event silence is never evidence. A push
+source that has sent nothing for a day is not stale; it has simply not been
+asked. Only a periodic policy has a deadline, and only a periodic success has
+an anchor to age.
+
+### Freshness, overrides, and anchors
+
+The default deadline is 300 seconds for enabled periodic Codex, Claude, and
+Axinite pull checks. That is a Memoryd product default, not a provider
+guarantee, and it must be presented to users as configurable policy rather than
+as an operational promise.
+
+An override is a positive whole number of seconds. `0` and negative values are
+`misconfigured`, never "disabled". Omitting the value selects the mode default,
+and an explicit on-demand policy is a different value from an omitted one: the
+first says "this source has no deadline", the second says "use the default for
+this kind".
+
+A periodic policy carries three numbers — deadline, cadence, and a positive
+completion and delivery allowance. The cadence plus the allowance must fit
+inside the deadline. A 600-second cadence with a 300-second deadline cannot be
+satisfied by any schedule and is `misconfigured`. A 660-second deadline with a
+600-second cadence and a 60-second allowance is valid.
+
+The anchor is the daemon-stamped check start, taken before the source is
+inspected and bound to the authenticated source, generation, epoch, and
+revision. It is never replaced by receipt time or by a retry time. This is
+deliberate: it measures an upper bound on time since successful inspection
+without trusting a remote clock. A check anchored at 100 and received at 500 is
+stale under `P300`, and a retry at 501 does not make it fresh. A success whose
+anchor was lost across a restart is `unknown`, never newly fresh.
+
+### Ordering, epochs, and recovery
+
+Health revisions are scoped by tenant, source, source generation, and health
+epoch. The observer allocates a revision at check start and persists it, so a
+restart does not rewind it. Observations are whole and ordered:
+
+- an identical retry is a no-op;
+- an older report cannot clear a newer fault;
+- two different reports at the same revision conflict and are rejected;
+- a new generation or a new epoch inherits no success.
+
+Disabling and re-enabling a source advances the health epoch and fences old
+writers, so a delayed report from before the re-enable cannot make the source
+healthy. The same fence applies when a different registered observer takes
+over. Neither changes ADR 007's source generation, evidence incarnation, replay
+keys, or purge fence, and neither discards a durable ingestion checkpoint.
+
+Health receipt never advances the evidence cursor or the accepted-batch
+sequence. Only ADR 007's durable acceptance does that.
+
+### Tenant, workspace, and report scope
+
+Registry identity is tenant-scoped, so two tenants may both configure a source
+with the same provider and the same opaque identifier. Those are two entries,
+and neither can observe or read the other.
+
+A workspace, when present, must belong to the source's tenant. A null workspace
+means tenant-wide, which is an explicit scope and not a wildcard. Reports
+enumerate authorized configured sources by joining from the registry, so a
+source with no snapshot still appears as `unknown` rather than vanishing.
+
+A workspace-filtered report includes that workspace plus explicit tenant-wide
+records, and only where the caller is authorized for them. A cross-tenant
+identifier yields no data and no identifying error; the response must not
+distinguish "not yours" from "does not exist".
+
+Reports carry evaluation time, source identity and kind, workspace scope,
+enabled state, status, normalized reasons, freshness policy and age, success
+times, lag, and skip counts. They never carry protected locators, credentials,
+free-form provider errors, or transcript content. Skipped records are counts;
+there is no per-record text.
+
+Storage and query failures are errors. They must never be rendered as an empty
+or healthy report, and an empty registry says "no configured sources" rather
+than asserting aggregate health.
+
+### Two-tenant counterexample
+
+The following is the required hostile example, specified here so the later test
+has a fixed target. Tenants `A` and `B` each register provider `codex` with
+opaque source identifier `s1`, in workspace `w1`, with a `P300` policy.
+
+1. `A` completes a successful empty check at time 100.
+2. `B` never reports.
+3. `A` requests health at 400.
+
+`A` must receive exactly one entry, `healthy`, zero new records, with no
+coverage claim. `B` must receive exactly one entry for its own `s1`, `unknown`
+with reason `not_observed`. A mutation that drops the tenant predicate from the
+registry join, the snapshot lookup, or the report projection must make a test
+fail by showing `A` two entries, or by showing `B` a healthy source it never
+observed.
+
+### Source-health obligations, witnesses, and owners
+
+Four semantic lemmas carry the contract. They are proof hypotheses to refine
+when executable verification conditions exist, not a frozen decomposition. The
+kernel and its substantive proof belong to roadmap 2.1.5; the proof target
+`make verify-source-health` on `verification/source_health.rs` is a proposed
+future artefact and does not exist yet.
+
+V1 (scope preservation): an update affects only its authorized source, and a
+report contains no foreign-tenant or unauthorized-workspace entry. Witnesses:
+the two-tenant example above; two tenants sharing one source identifier;
+distinct workspaces inside one tenant. Negative control: drop the tenant
+predicate and require rejection.
+
+V2 (no fabricated observation): a missing success cannot become `healthy`,
+changing the evidence count alone cannot change health, and an empty successful
+check stays distinguishable from a missing check. Witnesses: a registered
+source with no observation, and a successful zero-record check. Negative
+control: mutate "no observation" into success and require failure.
+
+V3 (ageing): with facts and policy fixed, advancing valid time beyond the
+deadline cannot improve health, and equality remains fresh. Witnesses: success
+anchored at 100 under `P300`, queried at 399, 400, and 401. Negative control:
+reverse the boundary comparator and require failure.
+
+V4 (order and recovery): an older observation cannot overwrite newer facts, an
+identical retry preserves state, a generation or epoch change inherits no
+success, and a newer complete success clears a transient fault. Witnesses:
+failure at revision 2, a late success at revision 1, success at revision 3, a
+generation reset, and a disable/re-enable followed by a delayed old-epoch
+report. Negative controls: last-arrival-wins, and inherited success across a
+reset.
+
+Table 7 assigns each obligation and each deferred check to the slice that must
+produce executable evidence. A documentation statement does not discharge an
+obligation.
+
+| Obligation                          | Contract     | Evidence expected later                                                      | Owner        |
+| ----------------------------------- | ------------ | ---------------------------------------------------------------------------- | ------------ |
+| Domain types and reporting ports    | ADR 008      | Types compile without infrastructure; classifier is a pure function          | 1.2.1        |
+| Registry, observation, snapshot DDL | ADR 008, 013 | Paired SQLite and PostgreSQL migrations with composite keys                  | 2.1.1        |
+| Classifier kernel and V1–V4         | ADR 008      | Verus proof, property histories, and repository tests                        | 2.1.5        |
+| Report and reason numeric limits    | ADR 008      | Below, at, and above each bound; bounded reason vocabulary                   | 2.1.5, 2.3.3 |
+| Collector diagnostics and anchors   | ADR 008      | Stale cursor, parse error, skip count, and denial surfacing                  | 2.3.3        |
+| MCP health surface                  | ADR 008, 016 | Read-only `memory_health` report with capability enforcement                 | 2.4.2        |
+| Observe-mode end-to-end behaviour   | ADR 008      | Healthy-empty and unobserved stay distinct through restart and serialization | 2.4.3        |
+
+_Table 7: Source-health obligations and their future owners._
+
+### Source-health negative controls
+
+A conforming implementation must fail these seeded defects. They are required
+cases, not optional hardening.
+
+- Trusting a provider-supplied tenant, workspace, generation, or epoch instead
+  of the resolved context.
+- Registering a source implicitly because an observation arrived for it.
+- Treating an identical health retry as new evidence, or as a cursor advance.
+- Clearing a newer fault with an older report.
+- Inheriting success across a source generation or health epoch change.
+- Reporting a re-enabled source as healthy before a new-epoch observation.
+- Replacing a check-start anchor with receipt or retry time.
+- Inferring staleness, or freshness, from event silence on an on-demand source.
+- Rendering a storage or query failure as an empty or healthy report.
+- Counting a policy skip as a parse failure, or as full coverage.
+- Counting an empty successful read as a coverage claim, or as an absence proof.
+- Exposing a protected locator, credential, provider error text, or transcript
+  content in a report.
+- Paging a source list before applying authorization, or with unstable
+  ordering.
+
+The last control overlaps the developer guide's pagination contract and must be
+covered there as well as in the source-health suites.
+
+### Source-health fixture ownership and reuse
+
+Roadmap 1.2.6 owns the shared fixture harness and its stable file format. The
+source-health cases above reuse it rather than forking a parallel format;
+before adding any helper, sweep the repository for an existing equivalent and
+record the intended scope, permitted callers, and reuse policy, as the
+repository's abstraction policy requires. The domain owns the facts, policy,
+and classifier; the application owns orchestration and the reporting boundary;
+adapters own provider inspection and clock sampling. Production code must never
+depend on fixture helpers.
+
+An observation is a report of a check, so a fixture that asserts health must
+carry the check-start anchor, the outcome, the counts, and the revision
+identity. A fixture that asserts freshness must carry the deadline and the
+query time. A fixture that asserts scope must carry the authenticated context
+separately from the payload's provenance fields, so a test can show that the
+payload does not establish authority.
+
+### Source-health proof-to-test relationship
+
+ADR 008 warrants a small Verus kernel for the pure classifier and its scope
+projection because the contract quantifies over all admissible times and
+observation histories. The kernel must state and prove V1–V4 and must connect
+the representation relationship — nullable columns as optionals, checked
+non-negative seconds, and composite snapshot ownership — to the abstract model.
+A proof of an unrelated model, or one that assumes its own postcondition,
+discharges nothing.
+
+Non-vacuity is part of the obligation. The owning slice must exhibit a valid
+precondition witness, a zero-duration configuration diagnostic that reaches
+`misconfigured`, a disable/re-enable that reaches `unknown`, and three health
+revisions (failure, empty success, recovery) that leave the ingestion sequence
+and cursor unchanged. After a disable/re-enable, a delayed report from the old
+observer must be rejected and the source must stay `unknown` until a new-epoch
+observation arrives.
+
+Executable tests accompany the proof rather than substituting for it. `rstest`
+tables cover all six statuses, precedence combinations, exact boundaries,
+overrides, no observations, disabled sources, empty reads, partial parses,
+skips, future times, and on-demand silence. `proptest` supplies time ranges,
+tenant permutations, retry and ordering sequences, and generation changes
+against an independent model oracle, with recorded class coverage and no
+generator that filters away material cases. Kani adds little to this unbounded
+pure kernel plus property combination and is not selected.
+
+Real SQLite and unprivileged PostgreSQL tests cover scope, composite keys,
+restart, transaction rollback, and deterministic latest-snapshot selection. A
+query failure must not become an empty result. `insta` snapshots cover redacted
+human and structured reports when both formats exist, normalizing only
+nondeterministic fields, and secret sentinels planted in provider errors and
+paths must be absent from every output.
+
+The future `tests/features/source_health.feature`, bound through `rstest-bdd`,
+must include at least the quiet-versus-missing scenario below, plus time 401,
+blocked access, partial parse, recovery, restart, wrong-tenant lookup, and
+policy skips.
+
+```gherkin
+Feature: Source observations remain distinct from evidence yield
+  Scenario: Quiet observation and missing observation
+    Given tenant A has configured sources quiet and unseen
+    And quiet completed a successful empty check at time 100
+    And unseen has never reported an observation
+    And both sources have freshness deadline 300 seconds
+    When tenant A requests health at time 400 in observe mode
+    Then quiet is healthy with zero new records
+    And unseen is unknown with reason not_observed
+    And neither result claims evidence coverage
+    And no projection dependency is contacted
+```
+
+Treat the external interfaces as assumptions rather than proof targets: the
+authenticated context, truthful adapter outcomes, authoritative clock sampling,
+transaction isolation, and ordering persistence. Exercise those at their real
+boundaries. Proofs do not establish real provider coverage, clock accuracy,
+authentication, or database isolation.
+
 ## CodeScene coverage and the CV-005 contract
 
 Main owns coverage publication (estate rule CV-005). A pull request measures
