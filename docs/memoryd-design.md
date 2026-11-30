@@ -1028,8 +1028,9 @@ An observation is a bounded report of one attempted check: it says a check
 started, what the adapter saw, and how it ended. It is not evidence, does not
 create a `source_session`, and does not move an ingestion cursor. Empty
 successful checks are healthy while their policy and higher-precedence
-conditions permit, and make no evidence-yield claim; a source that never
-reported is `unknown`. An evidence count alone never changes health. Only
+conditions permit, and make no evidence-yield claim. A source that never
+reported is `unknown` unless a higher-precedence state such as `misconfigured`
+or `blocked` applies. An evidence count alone never changes health. Only
 [ADR 007](adrs/adr-0007-standard-conversation-ingestion-port.md)'s durable
 acceptance advances the evidence cursor or accepted-batch sequence, so a health
 write changes no batch identity, cursor, or replay key.

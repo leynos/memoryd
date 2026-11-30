@@ -269,6 +269,9 @@ made.
   deviation, the prose was condensed without removing any required contract,
   worked case, or negative control: the diff now stands at 997 net lines across
   eight non-ExecPlan files, inside both stated limits.
+- 2026-12-01: A follow-up review of the assessment repairs reported one valid
+  finding: the design's observation summary still called a never-reported source
+  `unknown` without the higher-precedence `misconfigured` and `blocked` cases.
 - 2026-11-30: Execution approved by operator direction, following the
   completed 1.1.3 precedent of documentation ratification plus guide handoff.
   The three milestones proceed as planned; runtime storage, collector
