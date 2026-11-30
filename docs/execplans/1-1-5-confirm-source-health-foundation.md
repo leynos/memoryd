@@ -249,6 +249,11 @@ made.
   `blocked`, and one past its deadline is `stale`", where "one" could refer to
   the disabled source and so claim a disabled source can be stale. It now says
   "an enabled source past its deadline".
+- 2026-11-30: A thirteenth round reported one valid finding. The snapshot did
+  not record the policy state it was judged under, so after an invalid override
+  was repaired the stored snapshot could not show that it had been judged
+  `misconfigured`. Snapshots now copy the policy state and diagnostic code
+  alongside the numeric policy fields.
 - 2026-11-30: Execution approved by operator direction, following the
   completed 1.1.3 precedent of documentation ratification plus guide handoff.
   The three milestones proceed as planned; runtime storage, collector

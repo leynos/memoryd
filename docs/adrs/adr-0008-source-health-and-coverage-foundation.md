@@ -126,7 +126,7 @@ A source-health snapshot preserves:
 - last successful discovery, read, and parse times;
 - durable cursor update time;
 - optional measured lag;
-- the effective freshness policy;
+- the effective freshness policy, including its validity state and diagnostic;
 - observation outcome and ordering identity;
 - capture time;
 - normalized reason codes;

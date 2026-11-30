@@ -764,6 +764,8 @@ CREATE TABLE source_health_snapshot (
   health_revision INTEGER NOT NULL,
   observation_outcome TEXT NOT NULL,
   freshness_mode TEXT NOT NULL,
+  freshness_policy_state TEXT NOT NULL,
+  freshness_diagnostic_code TEXT,
   freshness_deadline_seconds INTEGER,
   freshness_cadence_seconds INTEGER,
   freshness_allowance_seconds INTEGER,
@@ -976,16 +978,18 @@ as a live deadline.
 
 For a `valid` policy, freshness columns are null for on-demand mode; a periodic
 entry must carry a positive deadline, and a cadence plus allowance whose sum
-fits it. A snapshot copies the whole effective policy — mode, deadline,
-cadence, and allowance — rather than a reference to the registry, so a later
-registry edit cannot rewrite the record of what an observation was judged
-under. The classifier evaluates expiry against the registry's current effective
-policy at query time, so an operator who tightens a deadline sees the source
-become `stale` immediately rather than after the old deadline elapses. The
-snapshot's copied policy is the audit record of the write-time judgment; the
-registry's current policy is the operative one for reporting. Strings,
-timestamps, and counts above are the logical contract; roadmap 2.1.1 chooses
-concrete column types per backend.
+fits it. A snapshot copies the whole effective policy — mode, policy state,
+diagnostic code, deadline, cadence, and allowance — rather than a reference to
+the registry, so a later registry edit, including one that repairs an invalid
+override, cannot rewrite the record of what an observation was judged under. A
+snapshot taken while the policy was invalid therefore still reports that it was
+judged under an invalid configuration. The classifier evaluates expiry against
+the registry's current effective policy at query time, so an operator who
+tightens a deadline sees the source become `stale` immediately rather than
+after the old deadline elapses. The snapshot's copied policy is the audit
+record of the write-time judgment; the registry's current policy is the
+operative one for reporting. Strings, timestamps, and counts above are the
+logical contract; roadmap 2.1.1 chooses concrete column types per backend.
 
 Idempotency keys are provider-specific:
 
