@@ -151,6 +151,15 @@ made.
 - 2026-11-04: Keep formal obligations as independent specifications here.
   The later implementation must prove the pure policy and test its adapters;
   documentation ratification does not claim any theorem is discharged.
+- 2026-11-30: The milestone CodeRabbit CLI review
+  (`coderabbit review --agent --committed --base origin/main`, 0.9.7) reported
+  four findings against `0285d55` and all four were valid. The
+  workspace-registry foreign key could not exist before the registry table, so
+  2.1.1 now uses an adapter ownership check and 2.2.4 adds the key. The users'
+  guide described precedence by table order rather than the ADR order, its
+  worked example omitted the check-start time the age depends on, and two
+  precedence rows applied the missing-anchor rule to on-demand successes. All
+  four are corrected in `86a5c16`.
 - 2026-11-30: Execution approved by operator direction, following the
   completed 1.1.3 precedent of documentation ratification plus guide handoff.
   The three milestones proceed as planned; runtime storage, collector
