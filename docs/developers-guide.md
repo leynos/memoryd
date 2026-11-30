@@ -1407,7 +1407,7 @@ policy skips.
 Feature: Source observations remain distinct from evidence yield
   Scenario: Quiet observation and missing observation
     Given tenant A has configured sources quiet and unseen
-    And quiet completed a successful empty check at time 100
+    And quiet started a successful empty check at time 100
     And unseen has never reported an observation
     And both sources have freshness deadline 300 seconds
     When tenant A requests health at time 400 in observe mode
