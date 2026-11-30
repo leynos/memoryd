@@ -160,6 +160,26 @@ made.
   worked example omitted the check-start time the age depends on, and two
   precedence rows applied the missing-anchor rule to on-demand successes. All
   four are corrected in `86a5c16`.
+- 2026-11-30: A second review round reported five further valid findings,
+  corrected in `9a0c6bf`. ADR 008's rule 5 covered only partial read, parse,
+  and ingestion failures, leaving a current on-demand failure unclassified
+  while the worked outcomes expected `degraded`; it now covers any usable
+  failure. The design's "two reports at the same identity conflict"
+  contradicted the identical-retry no-op. The report contract carries no
+  evidence-yield count, so the scenario, worked rows, and guides state that an
+  empty success makes no yield claim rather than "zero new records". Roadmap
+  1.1.5's success criterion claimed "genuinely absent evidence", contrary to
+  the no-coverage rule. The users' guide called an empty success healthy
+  without the precedence and freshness qualifiers.
+- 2026-11-30: A third round reported two valid findings and two residuals, all
+  corrected in `a7f9976`. `source_observation.check_started_at` is nullable, so
+  a lost-anchor success stays reportable as `unknown` without a fabricated
+  time. The users'-guide `stale` row refers to the last successful check, not
+  the last scheduled one. Both derived precedence tables were broadened to
+  match ADR 008's rule 5, and the design no longer claims a yield count. A
+  fourth round found one minor issue in `8470bc0`: the quiet-observation
+  scenario said the check "completed" at time 100, while freshness is anchored
+  at check start.
 - 2026-11-30: Execution approved by operator direction, following the
   completed 1.1.3 precedent of documentation ratification plus guide handoff.
   The three milestones proceed as planned; runtime storage, collector
