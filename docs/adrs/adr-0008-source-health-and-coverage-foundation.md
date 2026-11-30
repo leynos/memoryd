@@ -239,17 +239,17 @@ unknown. Never invent a deadline anchor.
 
 Successful empty checks are healthy within their freshness policy, provided no
 higher-precedence condition applies: a disabled source with a fresh empty
-success is `blocked`, and one past its deadline is `stale`. Explicit policy
-skips are counted and disclosed; they are not parse failures and not claims of
-full coverage. A partial read or rejected parse adds a degradation reason even
-when other records succeeded; the primary status follows the precedence above.
-Success anchored at 100 followed by a partial failure at 401 is stale with a
-parse-failure reason under a 300-second deadline. A later fully successful
-check clears current transient faults; historical error metadata must not keep
-it degraded. Disabled sources remain visible as blocked with an explicit
-disabled reason. Unconfigured providers produce no invented source rows; an
-empty registry reports no configured sources, not an aggregate assertion of
-health.
+success is `blocked`, and an enabled source past its deadline is `stale`.
+Explicit policy skips are counted and disclosed; they are not parse failures
+and not claims of full coverage. A partial read or rejected parse adds a
+degradation reason even when other records succeeded; the primary status
+follows the precedence above. Success anchored at 100 followed by a partial
+failure at 401 is stale with a parse-failure reason under a 300-second
+deadline. A later fully successful check clears current transient faults;
+historical error metadata must not keep it degraded. Disabled sources remain
+visible as blocked with an explicit disabled reason. Unconfigured providers
+produce no invented source rows; an empty registry reports no configured
+sources, not an aggregate assertion of health.
 
 ### Reports and hexagonal boundaries
 

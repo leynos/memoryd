@@ -244,6 +244,11 @@ made.
   override is retained and reported rather than rejected or treated as
   effective. The snapshot field list now names the identity fields it already
   depended on.
+- 2026-11-30: A twelfth round reported one valid finding. The ADR's
+  qualification read "a disabled source with a fresh empty success is
+  `blocked`, and one past its deadline is `stale`", where "one" could refer to
+  the disabled source and so claim a disabled source can be stale. It now says
+  "an enabled source past its deadline".
 - 2026-11-30: Execution approved by operator direction, following the
   completed 1.1.3 precedent of documentation ratification plus guide handoff.
   The three milestones proceed as planned; runtime storage, collector
