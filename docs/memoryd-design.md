@@ -1014,9 +1014,9 @@ failure this substrate exists to prevent.
 An observation is a bounded report of one attempted check. It says a check
 started, what the adapter saw, and how it ended. It is not evidence, does not
 create a `source_session`, and does not move an ingestion cursor. Empty
-successful checks are healthy within their policy and make no evidence-yield
-claim; a source that never reported is `unknown`. An evidence count alone never
-changes health.
+successful checks are healthy while their policy and higher-precedence
+conditions permit, and make no evidence-yield claim; a source that never
+reported is `unknown`. An evidence count alone never changes health.
 
 Health reception is independent of ingestion acceptance. Only
 [ADR 007](adrs/adr-0007-standard-conversation-ingestion-port.md)'s durable

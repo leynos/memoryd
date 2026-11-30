@@ -370,10 +370,11 @@ Reports never contain file paths, credentials, raw provider error text, or
 transcript content. Skipped records appear as a count, not as a list of what
 was skipped.
 
-Three outcomes are deliberately distinct in a report: no matching evidence, no
-configured source, and a configured source that was never observed. A read
-failure is reported as an error; it is never turned into an empty or healthy
-answer.
+A report keeps two conditions distinct on its own: no configured source, and a
+configured source that was never observed. Whether any *matching* evidence
+exists is a separate question that only an evidence search can answer, so a
+health report never claims it. A read failure is reported as an error; it is
+never turned into an empty or healthy answer.
 
 ### Worked examples
 

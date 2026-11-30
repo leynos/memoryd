@@ -104,10 +104,13 @@ for health.
 
 Registry identity is scoped to a tenant. A workspace, when present, must belong
 to that tenant. A null workspace means explicitly tenant-wide, never global and
-never permission to read arbitrary workspaces. Snapshot identity must reference
-the same tenant, source, workspace scope, and generation as its registry entry.
-Provider payloads cannot create or change tenant authority. Unregistered or
-wrong-scope reports are rejected without registering sources implicitly.
+never permission to read arbitrary workspaces. A snapshot is accepted only when
+its tenant, source, workspace scope, and generation match its registry entry at
+write time. That is an acceptance condition, not a standing one: a snapshot
+accepted before a generation advance remains valid history for the generation
+it inspected, as the ordering rules below state. Provider payloads cannot
+create or change tenant authority. Unregistered or wrong-scope reports are
+rejected without registering sources implicitly.
 
 A source-health snapshot preserves:
 
@@ -222,17 +225,19 @@ itself is usable; no attempt is `unknown`. For periodic sources with usable
 failure but no success, report `degraded` until success, with freshness
 unknown. Never invent a deadline anchor.
 
-Successful empty checks are healthy within their freshness policy. Explicit
-policy skips are counted and disclosed; they are not parse failures and not
-claims of full coverage. A partial read or rejected parse adds a degradation
-reason even when other records succeeded; the primary status follows the
-precedence above. Success anchored at 100 followed by a partial failure at 401
-is stale with a parse-failure reason under a 300-second deadline. A later fully
-successful check clears current transient faults; historical error metadata
-must not keep it degraded. Disabled sources remain visible as blocked with an
-explicit disabled reason. Unconfigured providers produce no invented source
-rows; an empty registry reports no configured sources, not an aggregate
-assertion of health.
+Successful empty checks are healthy within their freshness policy, provided no
+higher-precedence condition applies: a disabled source with a fresh empty
+success is `blocked`, and one past its deadline is `stale`. Explicit policy
+skips are counted and disclosed; they are not parse failures and not claims of
+full coverage. A partial read or rejected parse adds a degradation reason even
+when other records succeeded; the primary status follows the precedence above.
+Success anchored at 100 followed by a partial failure at 401 is stale with a
+parse-failure reason under a 300-second deadline. A later fully successful
+check clears current transient faults; historical error metadata must not keep
+it degraded. Disabled sources remain visible as blocked with an explicit
+disabled reason. Unconfigured providers produce no invented source rows; an
+empty registry reports no configured sources, not an aggregate assertion of
+health.
 
 ### Reports and hexagonal boundaries
 
