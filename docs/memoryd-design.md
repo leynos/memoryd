@@ -929,19 +929,31 @@ constraints on the outline follow from it and bind the migrations that roadmap
 - `workspace_id` is nullable and, where present, must belong to the same
   tenant. A null value means tenant-wide, which is an explicit scope rather
   than a wildcard. The workspace registry table does not exist at roadmap 2.1.1
-  — roadmap 2.2.4 owns it — so 2.1.1 enforces same-tenant ownership with an
-  adapter check on write and on read, and the composite
-  `(tenant_id, workspace_id)` foreign key is added with the registry in 2.2.4.
-  Until then, no migration may reference a table it cannot create.
+  — roadmap 2.2.4 owns it — so 2.1.1 cannot yet declare that foreign key. The
+  authoritative source of ownership until then is the resolved request context:
+  a workspace entering the registry must be one the authenticated caller is
+  authorized for, per ADR 006. A workspace the context does not cover is
+  rejected on write, and a read joins only sources whose workspace is in the
+  caller's authorized set. The composite `(tenant_id, workspace_id)` foreign
+  key is added with the registry in 2.2.4; no migration may reference a table
+  it cannot create.
 - Each observation and snapshot is keyed by tenant, source, source generation,
   and health epoch, with a monotonically increasing health revision.
   `check_started_at` is nullable: a success whose anchor was lost across a
   restart is retained and reported as `unknown`, never given a fabricated start
   time. The evidence cursor and accepted-batch sequence are not part of that
   key and are not advanced by a health write.
-- The snapshot's `(tenant_id, source_id, workspace_id, source_generation)`
-  reference must resolve to one registry entry. A cross-tenant reference is a
-  rejection, not a repair.
+- A snapshot is resolved against the registry entry at write time, and that
+  check requires the snapshot's tenant, source, and workspace scope to match.
+  Its `source_generation` records the incarnation the observation inspected; it
+  is not required to equal the registry entry's current generation, because a
+  generation advance must not rewrite history. A retained older-generation
+  snapshot stays stored and is reported as historical state for that
+  generation, while the classifier reads only observations in the current
+  generation and health epoch. A cross-tenant reference is rejected at write
+  time and never repaired. Retention of superseded snapshots follows the same
+  policy as other evidence-store history and is purged with its workspace or
+  tenant.
 
 `source_registry.status` is the pre-existing ambiguous column. Health never
 writes it; enabled state lives in `enabled` and health status is derived by the
@@ -1043,14 +1055,14 @@ healthy under a periodic policy.
 Classification is total and ordered. Additional reasons accompany the primary
 status.
 
-| Order | Condition                                                                  | Status          |
-| ----- | -------------------------------------------------------------------------- | --------------- |
-| 1     | Invalid configuration                                                      | `misconfigured` |
-| 2     | Disabled or inaccessible source                                            | `blocked`       |
-| 3     | No usable observation, invalid clock, or a periodic success with no anchor | `unknown`       |
-| 4     | Expired periodic success                                                   | `stale`         |
-| 5     | Current usable failure: partial read, rejected parse, or failed ingestion  | `degraded`      |
-| 6     | Successful completed check                                                 | `healthy`       |
+| Order | Condition                                                                   | Status          |
+| ----- | --------------------------------------------------------------------------- | --------------- |
+| 1     | Invalid configuration                                                       | `misconfigured` |
+| 2     | Disabled or inaccessible source                                             | `blocked`       |
+| 3     | No usable observation, invalid clock, or a periodic success with no anchor  | `unknown`       |
+| 4     | Expired periodic success                                                    | `stale`         |
+| 5     | Current usable failure, such as a partial read, bad parse, or failed ingest | `degraded`      |
+| 6     | Successful completed check                                                  | `healthy`       |
 
 _Table 6: Source-health precedence._
 

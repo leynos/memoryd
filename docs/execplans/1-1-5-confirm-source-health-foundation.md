@@ -175,11 +175,23 @@ made.
   corrected in `a7f9976`. `source_observation.check_started_at` is nullable, so
   a lost-anchor success stays reportable as `unknown` without a fabricated
   time. The users'-guide `stale` row refers to the last successful check, not
-  the last scheduled one. Both derived precedence tables were broadened to
-  match ADR 008's rule 5, and the design no longer claims a yield count. A
-  fourth round found one minor issue in `8470bc0`: the quiet-observation
+  the last scheduled one. Both derived precedence tables were broadened, though
+  only in their first clause, which left them narrower than ADR 008's catch-all
+  until the next round. The design no longer claims a yield count. A fourth
+  round found one minor issue, corrected in `8470bc0`: the quiet-observation
   scenario said the check "completed" at time 100, while freshness is anchored
   at check start.
+- 2026-11-30: A fifth round reported four valid findings. The developers' guide
+  stated that an empty success "is `healthy`" without the freshness and
+  precedence qualifiers its own worked table contradicts at 401. The ExecPlan's
+  precedence summary still omitted timeouts and other usable failures. The
+  pre-registry workspace ownership check named no authoritative source; it now
+  reads the resolved request context per ADR 006. The major finding was real:
+  snapshot resolution was stated as a standing condition, so a retained
+  generation-1 snapshot could not resolve once the registry advanced to
+  generation 2. The design now resolves snapshots at write time, records the
+  inspected generation, reports superseded snapshots as historical state, and
+  states their retention and purge.
 - 2026-11-30: Execution approved by operator direction, following the
   completed 1.1.3 precedent of documentation ratification plus guide handoff.
   The three milestones proceed as planned; runtime storage, collector
@@ -354,12 +366,14 @@ Classify in this order, keeping additional reasons alongside the primary
 status: invalid configuration is `misconfigured`; disabled or inaccessible
 source is `blocked`; no usable observation in the current source generation and
 health epoch, invalid clock, or a successful periodic observation with an
-unverifiable anchor is `unknown`; an expired periodic success is `stale`;
-current partial read, parse, or ingestion failure is `degraded`; otherwise a
-successful completed check is `healthy`. A failed attempt before any successful
-check is `degraded` when the attempt itself is usable; no attempt is `unknown`.
-For periodic sources with usable failure but no success, report `degraded`
-until success, with freshness unknown. Never invent a deadline anchor.
+unverifiable anchor is `unknown`; an expired periodic success is `stale`; a
+current usable failure — a partial read, a rejected parse, a failed ingestion,
+or any other failed attempt in that generation and epoch — is `degraded`;
+otherwise a successful completed check is `healthy`. A failed attempt before
+any successful check is `degraded` when the attempt itself is usable; no
+attempt is `unknown`. For periodic sources with usable failure but no success,
+report `degraded` until success, with freshness unknown. Never invent a
+deadline anchor.
 
 Successful empty checks are healthy within their freshness policy. Explicit
 policy skips are counted and disclosed; they are not parse failures or claims

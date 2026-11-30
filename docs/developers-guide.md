@@ -1095,8 +1095,10 @@ are distinct and must stay distinct in code, storage, and reports:
   that mattered. This is explicitly not claimed by this ADR.
 
 A successful empty check therefore has observation success, zero evidence
-yield, an unchanged cursor, and no coverage claim. That combination is
-`healthy` and must remain distinguishable from a source that never reported.
+yield, an unchanged cursor, and no coverage claim. While nothing of higher
+precedence applies and, for a periodic source, its anchor is still within the
+deadline, that combination classifies as `healthy`. Past the deadline it is
+`stale`, and it must remain distinguishable from a source that never reported.
 
 ### Independent model
 
@@ -1135,7 +1137,7 @@ additional reasons are retained alongside it.
 | 2     | Source is disabled, or access is denied                                               | `blocked`       |
 | 3     | No usable observation, invalid clock, or a periodic success with no verifiable anchor | `unknown`       |
 | 4     | Periodic success is older than its deadline                                           | `stale`         |
-| 5     | Current usable failure: partial read, rejected parse, or failed ingestion             | `degraded`      |
+| 5     | Current usable failure, such as a partial read, bad parse, or failed ingest           | `degraded`      |
 | 6     | Successful completed check                                                            | `healthy`       |
 
 _Table 5: Source-health precedence, in evaluation order._
