@@ -362,10 +362,11 @@ normalization, exact encodings, and provider-version fixtures remain later work.
 [ADR 008](adrs/adr-0008-source-health-and-coverage-foundation.md) accepts the
 source-health foundation that observe mode needs: a tenant-scoped source
 registry, ordered observations, immutable snapshots, six statuses with a total
-precedence order, a 300-second product freshness default for periodic checks
-with on-demand defaults for push and manual sources, and registry-joined
-paginated reporting. It keeps coverage expectations and omission scoring
-post-1.0 in
+precedence order, a 300-second product freshness default for enabled periodic
+Codex, Claude, and Axinite pull checks with on-demand defaults for Corbusier
+push, Axinite outbox, and manual imports, an explicit policy requirement for
+unknown providers, and registry-joined paginated reporting. It keeps coverage
+expectations and omission scoring post-1.0 in
 [RFC 0006](rfcs/rfc-0006-epistemic-health-empiricism-falsification-and-semirings.md);
 scheduling, storage, collector diagnostics, MCP exposure, and the formal
 kernel remain roadmap 1.2.1, 2.1.5, 2.3.3, and 2.4.2–2.4.3.

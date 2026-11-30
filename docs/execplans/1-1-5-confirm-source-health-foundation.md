@@ -222,6 +222,14 @@ made.
   success is `blocked`. The users' guide still listed "no matching evidence"
   among a report's own distinctions; it now keeps only no-configured-source and
   not-observed and assigns evidence matching to the search surface.
+- 2026-11-30: A ninth round reported one major and one minor finding, both
+  valid. The `source_registry` outline still declared `source_id` as a global
+  primary key while the prose required the tenant-scoped
+  `(tenant_id, source_id)` key, so two tenants could not configure the same
+  source identifier — precisely the V1 counterexample. The primary key is now
+  the composite. The terms of reference applied the 300-second default to
+  periodic checks generally; it now names the covered checks and keeps the
+  explicit policy requirement for unknown providers.
 - 2026-11-30: Execution approved by operator direction, following the
   completed 1.1.3 precedent of documentation ratification plus guide handoff.
   The three milestones proceed as planned; runtime storage, collector

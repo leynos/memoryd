@@ -715,8 +715,8 @@ CREATE TABLE source_cursor (
 );
 
 CREATE TABLE source_registry (
-  source_id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL,
+  source_id TEXT NOT NULL,
   workspace_id TEXT,
   provider TEXT NOT NULL,
   source_kind TEXT NOT NULL,
@@ -730,7 +730,8 @@ CREATE TABLE source_registry (
   freshness_allowance_seconds INTEGER,
   status TEXT NOT NULL,
   created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (tenant_id, source_id)
 );
 
 CREATE TABLE source_observation (
