@@ -1,7 +1,7 @@
 # Confirm the source-health foundation for observe mode
 
-Status: APPROVED — execution authorized on 2026-11-30; documentation
-ratification only, no runtime behaviour claimed.
+Status: COMPLETE — ratified on 2026-11-30; documentation decision slice
+delivered, no runtime behaviour or proof claimed.
 
 This living plan keeps Constraints, Tolerances, Risks, Progress, Surprises &
 discoveries, Decision log, Outcomes & retrospective, Conformance basis, and
@@ -102,10 +102,13 @@ likelihood); label all user-facing guidance as planned until runtime delivery.
   that it is not implemented. Seven gates passed: `fmt`, `check-fmt`,
   `markdownlint`, `nixie`, `lint`, `test` (150 passed, zero skipped), and
   `typecheck`. Logs use the `1-1-5-epm2` suffix.
-- [ ] EP-M3: Reconcile documentation and mark roadmap 1.1.5 done.
-  In progress: roadmap 1.1.5 is checked with its decision summary; the deferral
-  audit confirms RFC 0006 remains Proposed and no runtime or proof artefact was
-  added.
+- [x] (2026-11-30) EP-M3: Reconcile documentation and mark roadmap 1.1.5 done.
+  Roadmap 1.1.5 is checked with its decision summary and links. The deferral
+  audit confirms RFC 0006 remains Proposed and no runtime, migration,
+  dependency, or proof artefact was added. Seven gates passed: `fmt`,
+  `check-fmt`, `markdownlint`, `nixie`, `lint`, `test` (107 passed, zero
+  skipped on the rebased tree), and `typecheck`. Logs use the `1-1-5-epm3`
+  suffix.
 
 ## Surprises & discoveries
 
