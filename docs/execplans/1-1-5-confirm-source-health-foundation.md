@@ -254,6 +254,21 @@ made.
   was repaired the stored snapshot could not show that it had been judged
   `misconfigured`. Snapshots now copy the policy state and diagnostic code
   alongside the numeric policy fields.
+- 2026-11-30: The hosted completeness assessment
+  (`memoryd-68-20261130-a1`, base `467ad6b`, head `15e58f42`, plan blob
+  `343407dd`) returned not clear with four findings, all valid. A successful
+  empty check was said to leave the cursor unchanged, but ADR 007 permits an
+  empty read carrying a valid checkpoint to advance it; the guides now
+  attribute cursor immutability to the health write. An unobserved source was
+  called `unknown` without the higher-precedence `misconfigured` and `blocked`
+  cases, and the lost-anchor rule was not limited to periodic sources; both are
+  qualified. The `degraded` definition omitted a complete usable failure after
+  an earlier success; it now covers a failed or partly failed current attempt.
+- 2026-11-30: The assessment also measured the non-ExecPlan diff at 1,063 net
+  added lines against this plan's 1,000-line tolerance. Rather than seek a
+  deviation, the prose was condensed without removing any required contract,
+  worked case, or negative control: the diff now stands at 997 net lines across
+  eight non-ExecPlan files, inside both stated limits.
 - 2026-11-30: Execution approved by operator direction, following the
   completed 1.1.3 precedent of documentation ratification plus guide handoff.
   The three milestones proceed as planned; runtime storage, collector

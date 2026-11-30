@@ -930,13 +930,11 @@ The source-health tables carry the contract accepted by
 constraints on the outline follow from it and bind the migrations that roadmap
 2.1.1 writes.
 
-- `source_registry.source_id` is unique within its tenant, so a provider or
-  source identifier reused by two tenants is two registry entries. The
-  tenant-scoped key is `(tenant_id, source_id)`.
-- A registry entry's workspace scope is immutable after registration. A move to
-  another workspace, or between a workspace and tenant-wide scope, is a new
-  registration that starts with no inherited success, so earlier facts are
-  never reported against a scope they were not observed in.
+- `source_registry` is keyed `(tenant_id, source_id)`, so an identifier reused
+  by two tenants is two entries.
+- A registry entry's workspace scope is immutable after registration: a move is
+  a new registration inheriting no success, so earlier facts are never reported
+  against a scope they were not observed in.
 - `workspace_id` is nullable and, where present, must belong to the same
   tenant. A null value means tenant-wide, which is an explicit scope rather
   than a wildcard. The workspace registry table does not exist at roadmap 2.1.1
@@ -948,12 +946,12 @@ constraints on the outline follow from it and bind the migrations that roadmap
   caller's authorized set. The composite `(tenant_id, workspace_id)` foreign
   key is added with the registry in 2.2.4; no migration may reference a table
   it cannot create.
-- Each observation and snapshot is keyed by tenant, source, source generation,
-  and health epoch, with a monotonically increasing health revision.
-  `check_started_at` is nullable: a success whose anchor was lost across a
-  restart is retained and reported as `unknown`, never given a fabricated start
-  time. The evidence cursor and accepted-batch sequence are not part of that
-  key and are not advanced by a health write.
+- Each observation and snapshot is keyed by tenant, source, generation, and
+  health epoch with a monotonic revision; `check_started_at` is nullable, so a
+  success that lost its anchor across a restart is retained and reported as
+  `unknown` rather than given a fabricated start. The evidence cursor and
+  accepted-batch sequence are not part of that key and are never advanced by a
+  health write.
 - A snapshot is resolved against the registry entry at write time, and that
   check requires the snapshot's tenant, source, and workspace scope to match
   and its `source_generation` to equal the registry entry's current generation
@@ -966,30 +964,26 @@ constraints on the outline follow from it and bind the migrations that roadmap
   Retention of superseded snapshots follows the same policy as other
   evidence-store history and is purged with its workspace or tenant.
 
-`source_registry.status` is the pre-existing ambiguous column. Health never
-writes it; enabled state lives in `enabled` and health status is derived by the
-classifier. `freshness_policy_state` is `valid` or `invalid_configuration`, and
-`freshness_diagnostic_code` carries a normalized reason when it is the latter.
-An invalid override must remain representable and reportable rather than being
-rejected at registration or read as an effective policy, because rule 1 of the
-precedence classifies it as `misconfigured`. The classifier reads the state,
-not the raw numbers, so a stored zero or negative deadline can never be treated
-as a live deadline.
+`source_registry.status` is the pre-existing ambiguous column: health never
+writes it, enabled state lives in `enabled`, and status is derived by the
+classifier. `freshness_policy_state` is `valid` or `invalid_configuration`,
+with a normalized reason in `freshness_diagnostic_code` when it is the latter.
+An invalid override stays representable and reportable rather than being
+rejected at registration or read as an effective policy, because rule 1
+classifies it as `misconfigured`; the classifier reads the state, never the raw
+numbers, so a stored zero can never act as a live deadline. For a `valid`
+policy the numeric columns are null on demand, and a periodic entry carries a
+positive deadline with a cadence plus allowance that fits.
 
-For a `valid` policy, freshness columns are null for on-demand mode; a periodic
-entry must carry a positive deadline, and a cadence plus allowance whose sum
-fits it. A snapshot copies the whole effective policy — mode, policy state,
-diagnostic code, deadline, cadence, and allowance — rather than a reference to
-the registry, so a later registry edit, including one that repairs an invalid
-override, cannot rewrite the record of what an observation was judged under. A
-snapshot taken while the policy was invalid therefore still reports that it was
-judged under an invalid configuration. The classifier evaluates expiry against
-the registry's current effective policy at query time, so an operator who
-tightens a deadline sees the source become `stale` immediately rather than
-after the old deadline elapses. The snapshot's copied policy is the audit
-record of the write-time judgment; the registry's current policy is the
-operative one for reporting. Strings, timestamps, and counts above are the
-logical contract; roadmap 2.1.1 chooses concrete column types per backend.
+A snapshot copies the whole effective policy — mode, policy state, diagnostic,
+deadline, cadence, and allowance — rather than referencing the registry, so a
+later edit, including one repairing an invalid override, cannot rewrite what an
+observation was judged under; a snapshot taken while the policy was invalid
+still reports that. Expiry itself follows the registry's current policy at
+query time, so a tightened deadline takes effect immediately, while the
+snapshot's copy remains the audit record of the write-time judgment. Strings,
+timestamps, and counts are the logical contract; roadmap 2.1.1 chooses concrete
+column types per backend.
 
 Idempotency keys are provider-specific:
 
@@ -1023,59 +1017,50 @@ operation that references the earlier event rather than reusing its key.
 normative record of the source-health contract; this subsection and the schema
 outline above are derived summaries that must be corrected if they diverge.
 
-Source health answers one question: was the configured source observed, and if
-so, under what terms? It does not answer whether the world produced anything
-worth remembering. Those are different claims, and conflating them is the
-failure this substrate exists to prevent.
+Source health answers whether the configured source was observed, and under
+what terms; it does not answer whether the world produced anything worth
+remembering. Conflating those claims is the failure this substrate exists to
+prevent.
 
 #### 7.1.1 Observation, not evidence
 
-An observation is a bounded report of one attempted check. It says a check
+An observation is a bounded report of one attempted check: it says a check
 started, what the adapter saw, and how it ended. It is not evidence, does not
 create a `source_session`, and does not move an ingestion cursor. Empty
 successful checks are healthy while their policy and higher-precedence
 conditions permit, and make no evidence-yield claim; a source that never
-reported is `unknown`. An evidence count alone never changes health.
-
-Health reception is independent of ingestion acceptance. Only
+reported is `unknown`. An evidence count alone never changes health. Only
 [ADR 007](adrs/adr-0007-standard-conversation-ingestion-port.md)'s durable
-acceptance advances the evidence cursor or the accepted-batch sequence. A
-health write that arrives between two accepted batches changes no batch
-identity, no cursor, and no replay key.
+acceptance advances the evidence cursor or accepted-batch sequence, so a health
+write changes no batch identity, cursor, or replay key.
 
 #### 7.1.2 Ordering, epochs, and generations
 
 Each observation carries a health revision scoped by tenant, source, source
-generation, and health epoch. The registered authenticated observer allocates
-revisions at check start and persists them across restart. Observations are
-whole and ordered: an identical retry is a no-op, an older report cannot clear
-a newer fault, and two differing reports at the same identity conflict.
-
-The health epoch is health-only state. Disabling and re-enabling a source, or
-handing observation to a different registered observer, advances it; both fence
-old writers without touching ADR 007's source generation, evidence incarnation,
-or purge fence. A new generation or a new epoch starts with no inherited
-success.
+generation, and health epoch; the registered observer allocates it at check
+start and persists it across restart. Observations are whole and ordered: an
+identical retry is a no-op, an older report cannot clear a newer fault, and two
+differing reports at one identity conflict. The health epoch is health-only
+state: disable/re-enable or a change of observer advances it and fences old
+writers without touching ADR 007's source generation, evidence incarnation, or
+purge fence, and a new generation or epoch inherits no success.
 
 #### 7.1.3 Freshness
 
 For periodic checks the anchor is the daemon-established check start, captured
 before inspection and bound to the authenticated source, generation, epoch, and
 revision. Freshness age is query time minus that anchor for the latest
-successful completed check in the current generation and epoch. Age equal to
-the deadline is fresh; greater is stale. Read-only queries recompute age
-without mutation.
+successful check in the current generation and epoch; age equal to the deadline
+is fresh, greater is stale, and read-only queries recompute it without
+mutation. The default is 300 seconds for enabled periodic Codex, Claude, and
+Axinite pull checks: a product default, not a provider guarantee. Corbusier
+push, Axinite outbox push, and manual imports are on-demand, with no deadline,
+where healthy means only that the last attempt succeeded. Overrides are
+positive whole seconds, zero and negative values are misconfigured, and a
+periodic cadence plus allowance must fit inside its deadline.
 
-The default is 300 seconds for enabled periodic Codex, Claude, and Axinite pull
-checks. That is a product default, not a provider guarantee. Corbusier push,
-Axinite outbox push, and manual imports are on-demand: no recurring deadline,
-and healthy means only that the last attempt succeeded. Per-source periodic
-overrides are positive whole seconds; zero and negative values are
-misconfigured. A periodic policy must fit its cadence plus a positive
-completion and delivery allowance inside the deadline.
-
-This measures an upper bound on time since successful inspection. It does not
-trust remote wall clocks, and it does not infer that a quiet push source is
+This measures an upper bound on time since successful inspection without
+trusting remote wall clocks, and it never infers that a quiet push source is
 stale. A success with no verifiable anchor has unknown freshness and cannot be
 healthy under a periodic policy.
 
@@ -1104,20 +1089,16 @@ than an aggregate assertion of health.
 
 #### 7.1.5 Reports
 
-A report evaluates at a query time and returns source identity and kind,
-workspace scope, enabled state, status, normalized reasons, freshness policy
-and age, success times, lag, and skip counts. It enumerates authorized
-configured sources by joining from the registry, so a source with no snapshot
-still appears. Cross-tenant identifiers yield no data and no identifying error.
-Protected locators, credentials, free-form provider errors, and transcript
-content never appear.
-
-The report distinguishes no configured source from a configured source not
-observed. It cannot distinguish "no matching evidence", because it carries no
-evidence query; that distinction belongs to the evidence-search result that
-carries source context. It cannot prove absence outside the observed scope and
-time. Storage and query failures are errors, not empty healthy reports. Listing
-is bounded and paginated after authorization, with deterministic source
+A report evaluates at a query time and returns identity and kind, workspace
+scope, enabled state, status, reasons, freshness policy and age, success times,
+lag, and skip counts, joining from the registry so an unobserved source still
+appears. Cross-tenant identifiers yield no data and no identifying error, and
+protected locators, credentials, provider error text, and transcript content
+never appear. It distinguishes no configured source from a source not observed,
+but not "no matching evidence", which belongs to the evidence-search result
+that carries source context; it cannot prove absence outside the observed scope
+and time. Storage and query failures are errors, not empty healthy reports, and
+listing is bounded and paginated after authorization with deterministic
 ordering.
 
 ## 8. Projection and storage model

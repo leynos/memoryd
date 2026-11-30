@@ -295,21 +295,16 @@ once roadmap items 1.2, 2.1, 2.3, and 2.4 land.
 
 ### Why a healthy source is not proof that nothing happened
 
-Memoryd separates two questions that are easy to confuse:
+Memoryd separates two questions that are easy to confuse: was the source
+observed, and was there anything worth remembering? A successful check that
+finds nothing new is healthy, provided no higher-precedence state applies and,
+for a scheduled source, it is still within its freshness deadline. A configured
+source that has never been checked is unknown unless a higher-precedence state
+such as `misconfigured` or `blocked` applies, and never healthy. Neither
+outcome says anything about evidence outside the observed scope and time, and a
+report never claims an evidence-yield count or coverage.
 
-- **Was the source observed?** A configured source was checked, and the check
-  reported how it ended.
-- **Was there anything worth remembering?** The check accepted some number of
-  records, possibly zero.
-
-A successful check that finds nothing new is healthy, provided no
-higher-precedence state applies and, for a scheduled source, it is still within
-its freshness deadline. A configured source that has never been checked is
-reported as unknown, not as healthy. Neither outcome says anything about
-evidence that may exist outside the observed scope and time, and a report never
-claims an evidence-yield count. Source health never claims coverage.
-
-This distinction is the point of the feature. Without it, a silent or broken
+This distinction is the point of the feature: without it, a silent or broken
 source looks exactly like a quiet world.
 
 ### The six states
@@ -318,7 +313,7 @@ source looks exactly like a quiet world.
 | --------------- | ---------------------------------------------------------------------------------------- |
 | `healthy`       | The last completed check succeeded and, for a scheduled source, is not past its deadline |
 | `stale`         | The last successful check is now older than its deadline                                 |
-| `degraded`      | The current attempt partly failed, or a source with no success keeps failing             |
+| `degraded`      | The current attempt failed or partly failed, or a source with no success keeps failing   |
 | `blocked`       | The source is disabled, or Memoryd cannot access it                                      |
 | `misconfigured` | The configured freshness policy is invalid                                               |
 | `unknown`       | There is no usable check yet, the clock is unreliable, or a required time is missing     |
@@ -335,40 +330,31 @@ recent parse failure.
 ### Scheduled and on-demand sources
 
 Enabled Codex, Claude, and Axinite pull checks are scheduled by default with a
-300-second freshness deadline. That number is a Memoryd default, not a promise
-from any provider, and you can override it per source with a positive whole
-number of seconds. `0` or a negative value is a configuration error rather than
-a way to disable checking.
-
-Corbusier push, Axinite outbox push, and manual imports are on-demand by
-default. They have no deadline, so nothing about them ever becomes stale from
-silence alone. For those sources, healthy means only that the last attempt
-succeeded. Their ongoing freshness is reported as unassessed rather than
-guessed.
-
-If you configure a scheduled source, its check interval plus a completion
-allowance must fit inside the deadline. A 600-second interval with a 300-second
-deadline can never keep up and is reported as misconfigured; a 660-second
-deadline with a 600-second interval and a 60-second allowance is valid.
+300-second deadline: a Memoryd default, not a provider promise, which you can
+override per source with a positive whole number of seconds. `0` or a negative
+value is a configuration error, not a way to disable checking. Corbusier push,
+Axinite outbox push, and manual imports are on-demand, so nothing about them
+becomes stale from silence alone; healthy means only that the last attempt
+succeeded, and ongoing freshness is reported as unassessed. For a scheduled
+source, its interval plus a completion allowance must fit inside the deadline:
+600 with 300 can never keep up and is misconfigured, while a 660 deadline with
+600 plus 60 is valid.
 
 ### What a report contains
 
-The `memory_health` tool named in [MCP tool surface](#mcp-tool-surface-planned)
-is the read surface for this state;
-[ADR 016](adrs/adr-0016-minimum-public-mcp-tool-set.md) selects it for release
-0.1. A source-health result is one section of that report and stays separate
-from daemon liveness and dependency health.
+`memory_health`, named in [MCP tool surface](#mcp-tool-surface-planned) and
+selected for release 0.1 by
+[ADR 016](adrs/adr-0016-minimum-public-mcp-tool-set.md), is the read surface
+for this state; source health is one section of it, separate from daemon
+liveness and dependency health.
 
 A report is evaluated at a stated time and lists every configured source you
-are authorized to see, whether or not it has ever reported. For each source it
-gives the source identity and kind, workspace, whether it is enabled, its
-state, normalized reasons, its freshness policy and current age, the last
-successful discovery, read, and parse times, any measured lag, and counts of
-records that were skipped or redacted.
-
-Reports never contain file paths, credentials, raw provider error text, or
-transcript content. Skipped records appear as a count, not as a list of what
-was skipped.
+are authorized to see, whether or not it has ever reported: identity and kind,
+workspace, enabled state, status, reasons, freshness policy and age, last
+successful discovery, read, and parse times, measured lag, and counts of
+skipped or redacted records. It never contains file paths, credentials,
+provider error text, or transcript content, and skipped records appear as a
+count rather than a list.
 
 A report keeps two conditions distinct on its own: no configured source, and a
 configured source that was never observed. Whether any *matching* evidence
@@ -381,39 +367,33 @@ never turned into an empty or healthy answer.
 The examples below use abstract times in seconds. They are illustrations of the
 contract, not output from a running daemon.
 
-- **Quiet but healthy.** A Codex source started a check at time 100, finished
-  it, and found no new evidence. Age is measured from that check start, so at
-  time 400 it reports `healthy` with an age of exactly 300 seconds, which is
-  within the deadline and makes no evidence-yield claim. At time 401 the same
-  source reports `stale`.
-- **Never observed.** Another configured source has not been checked at all. At
-  time 400 it reports `unknown` with reason `not_observed`. It is not reported
-  as healthy and not reported as having no evidence.
-- **Stale plus a fault.** The quiet source started a successful check at time
-  100 and then hits a partial parse at time 401. It reports `stale` with a
-  parse-failure reason: the state follows precedence, and the reason survives
-  alongside it.
-- **Degraded, then recovered.** A source fails before it ever succeeds; it
-  reports `degraded` with unknown freshness. After a complete successful check
-  it returns to `healthy`, and the earlier failure stops affecting its state.
+- **Quiet but healthy.** A Codex source started a check at time 100 and found
+  no new evidence. Age runs from that check start, so at time 400 it reports
+  `healthy` with age exactly 300 and no evidence-yield claim; at 401 it reports
+  `stale`.
+- **Never observed.** A configured source not yet checked reports `unknown`
+  with reason `not_observed` at time 400 — not healthy, and not "no evidence".
+- **Stale plus a fault.** The quiet source's check started at time 100, then a
+  partial parse occurs at 401. It reports `stale` with a parse-failure reason:
+  precedence sets the state and the reason survives alongside it.
+- **Degraded, then recovered.** A source that fails before it ever succeeds
+  reports `degraded` with unknown freshness, then returns to `healthy` after a
+  complete success.
 - **Blocked.** A disabled source stays visible and reports `blocked` with a
-  disabled reason, rather than disappearing from the report.
+  disabled reason rather than disappearing.
 
 ### Restart, re-enable, and delayed reports
 
-Health bookkeeping is separate from ingestion bookkeeping. Recording a health
-result never advances your ingestion cursor or changes which batches have been
-accepted, and re-enabling a source for health purposes does not reset ingestion
-position or reopen purged scope.
-
-Disabling and re-enabling a source, or handing monitoring to a different
-collector, invalidates earlier health results for that source. The source
-reports `unknown` until a fresh check arrives, and a delayed report from before
-the change is discarded. The same applies after a restart if the time a check
-started was not retained: the result is unknown rather than newly fresh.
-
-Health times are taken when a check starts, not when its result arrives, so a
-slow delivery cannot make an old result look current.
+Health bookkeeping is separate from ingestion bookkeeping: recording a health
+result never advances your ingestion cursor or changes accepted batches, and
+re-enabling a source for health purposes does not reset ingestion position or
+reopen purged scope. Disabling and re-enabling a source, or handing monitoring
+to a different collector, invalidates earlier health results: it reports
+`unknown` until a fresh check arrives, and a delayed report from before the
+change is discarded. For a scheduled source the same applies after a restart
+that lost the check start, while an on-demand source has no anchor to lose.
+Health times are taken when a check starts, so a slow delivery cannot make an
+old result look current.
 
 ## Generated Tooling
 
