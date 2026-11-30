@@ -202,6 +202,18 @@ made.
   A snapshot write now requires the registry's current generation and epoch, so
   a late report for a superseded generation is rejected rather than stored as a
   new historical row.
+- 2026-11-30: A seventh round reported four findings. Three were valid and are
+  corrected: the design mirror and this plan still claimed a health report
+  distinguishes "no matching evidence"; the design did not say which policy a
+  query-time report evaluates after a registry edit, and now states that expiry
+  follows the registry's current policy while the snapshot's copy is an audit
+  record; and the users' guide's stale example said "the same source" while the
+  preceding example is the unobserved one. The fourth asked that `RFC 0001 §6`
+  be replaced with a heading reference; that is declined, because `§6` is this
+  documentation set's heading-ordinal convention, used six times in the
+  roadmap, and this plan's own Context section defines it as the Proposed
+  design heading. Rewriting two of six occurrences would make the roadmap
+  internally inconsistent.
 - 2026-11-30: Execution approved by operator direction, following the
   completed 1.1.3 precedent of documentation ratification plus guide handoff.
   The three milestones proceed as planned; runtime storage, collector
@@ -417,12 +429,14 @@ Cross-tenant identifiers yield no data and no identifying error.
 Return evaluation time, source identity/kind, workspace scope, enabled state,
 status, normalized reasons, freshness policy and age, success times, lag, and
 skip counts. Never expose protected locators, credentials, free-form provider
-errors, or transcript content. Distinguish no matching evidence, no configured
-source, and configured source not observed. Health cannot prove absence outside
-the explicitly observed scope and time. Storage/query errors are errors, never
-empty healthy reports. Bound and paginate source listings using existing
-developer-guide pagination conventions; apply authorization before pagination
-and counts, and use deterministic source ordering.
+errors, or transcript content. Distinguish no configured source from a
+configured source not observed; the "no matching evidence" distinction belongs
+to the evidence-search surface, which carries source context. Health cannot
+prove absence outside the explicitly observed scope and time. Storage/query
+errors are errors, never empty healthy reports. Bound and paginate source
+listings using existing developer-guide pagination conventions; apply
+authorization before pagination and counts, and use deterministic source
+ordering.
 
 Selected health surfaces share these normalized source semantics. `Health`
 provides the daemon contract. Roadmap 1.1.4 is now complete on `main` and ADR

@@ -388,7 +388,7 @@ contract, not output from a running daemon.
 - **Never observed.** Another configured source has not been checked at all. At
   time 400 it reports `unknown` with reason `not_observed`. It is not reported
   as healthy and not reported as having no evidence.
-- **Stale plus a fault.** The same source started a successful check at time
+- **Stale plus a fault.** The quiet source started a successful check at time
   100 and then hits a partial parse at time 401. It reports `stale` with a
   parse-failure reason: the state follows precedence, and the reason survives
   alongside it.

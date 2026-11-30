@@ -253,6 +253,12 @@ read and write. Workspace-filtered reports include that workspace and explicit
 tenant-wide records only when the caller is authorized for those records.
 Cross-tenant identifiers yield no data and no identifying error.
 
+Expiry is evaluated against the registry's current effective policy at query
+time, so tightening a deadline takes effect immediately. A snapshot also
+retains the whole policy it was judged under at write time; that copy is the
+audit record of the earlier judgment, not the operative deadline for a later
+report.
+
 A report returns evaluation time, source identity and kind, workspace scope,
 enabled state, status, normalized reasons, freshness policy and age, success
 times, lag, and skip counts. It never exposes protected locators, credentials,
