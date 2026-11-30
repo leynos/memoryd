@@ -122,6 +122,7 @@ would otherwise let one scope's observations classify another's.
 
 A source-health snapshot preserves:
 
+- tenant, source, workspace scope, source generation, and health epoch;
 - last successful discovery, read, and parse times;
 - durable cursor update time;
 - optional measured lag;
@@ -180,13 +181,16 @@ explicitly.
 
 Per-source periodic overrides must be positive whole seconds; zero and negative
 values are invalid. Omission selects the mode default, and explicit on-demand
-is distinct from a missing configuration value. A periodic policy must declare
-its cadence and a positive completion and delivery allowance whose sum fits the
-deadline. A 600-second cadence with a 300-second deadline is misconfigured; an
-explicit 660-second deadline with a 60-second allowance is valid. Scheduling
-and retries are later runtime work and introduce no component here. For
-on-demand sources, healthy means the last attempt succeeded and ongoing
-freshness is explicitly unassessed.
+is distinct from a missing configuration value. An invalid override is retained
+as an explicit configuration diagnostic on the registry entry, not rejected at
+registration and not read as an effective policy, so the entry stays reportable
+as `misconfigured` rather than vanishing from a registry-joined report. A
+periodic policy must declare its cadence and a positive completion and delivery
+allowance whose sum fits the deadline. A 600-second cadence with a 300-second
+deadline is misconfigured; an explicit 660-second deadline with a 60-second
+allowance is valid. Scheduling and retries are later runtime work and introduce
+no component here. For on-demand sources, healthy means the last attempt
+succeeded and ongoing freshness is explicitly unassessed.
 
 For periodic checks the anchor is a conservative check start established by the
 daemon and bound to the authenticated source, source generation, health epoch,

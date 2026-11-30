@@ -237,6 +237,13 @@ made.
   registration and a move is a new registration that inherits no success. The
   plan's own empty-success summary also lacked the precedence qualifier that
   the ADR and design now carry.
+- 2026-11-30: An eleventh round reported one valid finding. An invalid periodic
+  override had no stated persisted form, so `misconfigured` could be
+  unreachable or a stored zero read as a live deadline. Registry entries now
+  carry an explicit `freshness_policy_state` and diagnostic code; an invalid
+  override is retained and reported rather than rejected or treated as
+  effective. The snapshot field list now names the identity fields it already
+  depended on.
 - 2026-11-30: Execution approved by operator direction, following the
   completed 1.1.3 precedent of documentation ratification plus guide handoff.
   The three milestones proceed as planned; runtime storage, collector
