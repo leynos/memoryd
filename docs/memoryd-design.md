@@ -762,6 +762,8 @@ CREATE TABLE source_health_snapshot (
   observation_outcome TEXT NOT NULL,
   freshness_mode TEXT NOT NULL,
   freshness_deadline_seconds INTEGER,
+  freshness_cadence_seconds INTEGER,
+  freshness_allowance_seconds INTEGER,
   freshness_anchor TEXT,
   last_successful_discovery TEXT,
   last_successful_read TEXT,
@@ -944,21 +946,24 @@ constraints on the outline follow from it and bind the migrations that roadmap
   time. The evidence cursor and accepted-batch sequence are not part of that
   key and are not advanced by a health write.
 - A snapshot is resolved against the registry entry at write time, and that
-  check requires the snapshot's tenant, source, and workspace scope to match.
-  Its `source_generation` records the incarnation the observation inspected; it
-  is not required to equal the registry entry's current generation, because a
-  generation advance must not rewrite history. A retained older-generation
-  snapshot stays stored and is reported as historical state for that
-  generation, while the classifier reads only observations in the current
-  generation and health epoch. A cross-tenant reference is rejected at write
-  time and never repaired. Retention of superseded snapshots follows the same
-  policy as other evidence-store history and is purged with its workspace or
-  tenant.
+  check requires the snapshot's tenant, source, and workspace scope to match
+  and its `source_generation` to equal the registry entry's current generation
+  and its `health_epoch` to equal the current epoch. A report arriving for a
+  superseded generation or epoch is rejected as a stale writer rather than
+  stored. Snapshots accepted before an advance are retained unchanged and are
+  reported as historical state for the generation they inspected, while the
+  classifier reads only observations in the current generation and health
+  epoch. A cross-tenant reference is rejected at write time and never repaired.
+  Retention of superseded snapshots follows the same policy as other
+  evidence-store history and is purged with its workspace or tenant.
 
 `source_registry.status` is the pre-existing ambiguous column. Health never
 writes it; enabled state lives in `enabled` and health status is derived by the
 classifier. Freshness columns are null for on-demand mode; a periodic entry
 must carry a positive deadline, and a cadence plus allowance whose sum fits it.
+A snapshot copies the whole effective policy — mode, deadline, cadence, and
+allowance — rather than a reference to the registry, so a later registry edit
+cannot retroactively change the policy an observation was judged under.
 Strings, timestamps, and counts above are the logical contract; roadmap 2.1.1
 chooses concrete column types per backend.
 

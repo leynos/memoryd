@@ -256,13 +256,17 @@ Cross-tenant identifiers yield no data and no identifying error.
 A report returns evaluation time, source identity and kind, workspace scope,
 enabled state, status, normalized reasons, freshness policy and age, success
 times, lag, and skip counts. It never exposes protected locators, credentials,
-free-form provider errors, or transcript content. It distinguishes no matching
-evidence, no configured source, and a configured source not observed. Health
-cannot prove absence outside the explicitly observed scope and time. Storage
-and query errors are errors, never empty healthy reports. Source listings are
-bounded and paginated under the developer guide's pagination conventions:
-authorization applies before pagination and counts, and source ordering is
-deterministic.
+free-form provider errors, or transcript content.
+
+A health report distinguishes two of the three conditions on its own: no
+configured source, and a configured source that was not observed. It cannot
+distinguish "no matching evidence", because a health row carries no evidence
+query; that distinction belongs to the evidence-search result that carries
+source context, and this ADR does not claim it. Health cannot prove absence
+outside the explicitly observed scope and time. Storage and query errors are
+errors, never empty healthy reports. Source listings are bounded and paginated
+under the developer guide's pagination conventions: authorization applies
+before pagination and counts, and source ordering is deterministic.
 
 Selected health surfaces share these normalized source semantics. `Health`
 provides the daemon contract.

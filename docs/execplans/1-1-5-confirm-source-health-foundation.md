@@ -192,6 +192,16 @@ made.
   generation 2. The design now resolves snapshots at write time, records the
   inspected generation, reports superseded snapshots as historical state, and
   states their retention and purge.
+- 2026-11-30: A sixth round reported three valid findings. The ADR listed "no
+  matching evidence" among the distinctions a health report makes, but a health
+  row carries no evidence query; the report now distinguishes no configured
+  source from a source not observed and assigns the evidence-search distinction
+  to the surface that carries source context. Snapshots now copy the whole
+  effective freshness policy, including cadence and allowance, so a registry
+  edit cannot retroactively change the policy an observation was judged under.
+  A snapshot write now requires the registry's current generation and epoch, so
+  a late report for a superseded generation is rejected rather than stored as a
+  new historical row.
 - 2026-11-30: Execution approved by operator direction, following the
   completed 1.1.3 precedent of documentation ratification plus guide handoff.
   The three milestones proceed as planned; runtime storage, collector
