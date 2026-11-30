@@ -506,7 +506,7 @@ Feature: Source observations remain distinct from evidence yield
     And unseen has never reported an observation
     And both sources have freshness deadline 300 seconds
     When tenant A requests health at time 400 in observe mode
-    Then quiet is healthy with zero new records
+    Then quiet is healthy with no evidence-yield claim
     And unseen is unknown with reason not_observed
     And neither result claims evidence coverage
     And no projection dependency is contacted

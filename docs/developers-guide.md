@@ -1155,7 +1155,7 @@ on-demand. Times are abstract seconds from a fixed origin.
 
 | Case                        | f      | Facts                                                        | t    | Expected                          |
 | --------------------------- | ------ | ------------------------------------------------------------ | ---- | --------------------------------- |
-| Empty success, fresh        | `P300` | success anchored 100, parsed 0, skipped 0                    | 400  | `healthy`, zero new records       |
+| Empty success, fresh        | `P300` | success anchored 100, parsed 0, skipped 0                    | 400  | `healthy`, no yield claim         |
 | Empty success, boundary     | `P300` | success anchored 100                                         | 400  | `healthy`; age 300 is fresh       |
 | Empty success, past         | `P300` | success anchored 100                                         | 401  | `stale`                           |
 | Never observed              | `P300` | no observation                                               | 400  | `unknown`, reason `not_observed`  |
@@ -1265,12 +1265,12 @@ opaque source identifier `s1`, in workspace `w1`, with a `P300` policy.
 2. `B` never reports.
 3. `A` requests health at 400.
 
-`A` must receive exactly one entry, `healthy`, zero new records, with no
-coverage claim. `B` must receive exactly one entry for its own `s1`, `unknown`
-with reason `not_observed`. A mutation that drops the tenant predicate from the
-registry join, the snapshot lookup, or the report projection must make a test
-fail by showing `A` two entries, or by showing `B` a healthy source it never
-observed.
+`A` must receive exactly one entry, `healthy`, with no evidence-yield claim and
+no coverage claim. `B` must receive exactly one entry for its own `s1`,
+`unknown` with reason `not_observed`. A mutation that drops the tenant
+predicate from the registry join, the snapshot lookup, or the report projection
+must make a test fail by showing `A` two entries, or by showing `B` a healthy
+source it never observed.
 
 ### Source-health obligations, witnesses, and owners
 
@@ -1411,7 +1411,7 @@ Feature: Source observations remain distinct from evidence yield
     And unseen has never reported an observation
     And both sources have freshness deadline 300 seconds
     When tenant A requests health at time 400 in observe mode
-    Then quiet is healthy with zero new records
+    Then quiet is healthy with no evidence-yield claim
     And unseen is unknown with reason not_observed
     And neither result claims evidence coverage
     And no projection dependency is contacted

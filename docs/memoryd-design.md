@@ -1006,7 +1006,7 @@ Each observation carries a health revision scoped by tenant, source, source
 generation, and health epoch. The registered authenticated observer allocates
 revisions at check start and persists them across restart. Observations are
 whole and ordered: an identical retry is a no-op, an older report cannot clear
-a newer fault, and two reports at the same identity conflict.
+a newer fault, and two differing reports at the same identity conflict.
 
 The health epoch is health-only state. Disabling and re-enabling a source, or
 handing observation to a different registered observer, advances it; both fence

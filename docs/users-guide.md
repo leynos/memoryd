@@ -302,10 +302,12 @@ Memoryd separates two questions that are easy to confuse:
 - **Was there anything worth remembering?** The check accepted some number of
   records, possibly zero.
 
-A successful check that finds nothing new is healthy and reports zero new
-records. A configured source that has never been checked is reported as
-unknown, not as healthy. Neither outcome says anything about evidence that may
-exist outside the observed scope and time. Source health never claims coverage.
+A successful check that finds nothing new is healthy, provided no
+higher-precedence state applies and, for a scheduled source, it is still within
+its freshness deadline. A configured source that has never been checked is
+reported as unknown, not as healthy. Neither outcome says anything about
+evidence that may exist outside the observed scope and time, and a report never
+claims an evidence-yield count. Source health never claims coverage.
 
 This distinction is the point of the feature. Without it, a silent or broken
 source looks exactly like a quiet world.
@@ -379,10 +381,10 @@ The examples below use abstract times in seconds. They are illustrations of the
 contract, not output from a running daemon.
 
 - **Quiet but healthy.** A Codex source started a check at time 100, finished
-  it, and found no new records. Age is measured from that check start, so at
-  time 400 it reports `healthy` with zero new records and an age of exactly 300
-  seconds, which is within the deadline. At time 401 the same source reports
-  `stale`.
+  it, and found no new evidence. Age is measured from that check start, so at
+  time 400 it reports `healthy` with an age of exactly 300 seconds, which is
+  within the deadline and makes no evidence-yield claim. At time 401 the same
+  source reports `stale`.
 - **Never observed.** Another configured source has not been checked at all. At
   time 400 it reports `unknown` with reason `not_observed`. It is not reported
   as healthy and not reported as having no evidence.

@@ -139,8 +139,9 @@ and RFC 0006.
     [memoryd-design.md](memoryd-design.md) §§4, 7, 7.1, 12, 15, and 17, RFC
     0001 §6, and
     [ADR 008](adrs/adr-0008-source-health-and-coverage-foundation.md).
-  - Success: evidence capture can distinguish missing source observations from
-    genuinely absent evidence before projection work starts. Storage, collector
+  - Success: evidence capture can distinguish a missing source observation from
+    a successful check that found no new evidence, before projection work
+    starts. Neither outcome claims proven absence. Storage, collector
     diagnostics, the `memory_health` surface, and the formal classifier kernel
     remain roadmap 2.1.5, 2.3.3, 2.4.2, and 2.4.3.
 - [ ] 1.1.6. Record the postponed decision ledger.

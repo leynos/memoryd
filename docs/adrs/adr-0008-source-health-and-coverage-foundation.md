@@ -212,7 +212,9 @@ primary status.
    anchor is `unknown`. The anchor condition applies only to periodic
    successes; an on-demand success has no anchor to verify.
 4. An expired periodic success is `stale`.
-5. A current partial read, parse, or ingestion failure is `degraded`.
+5. A current usable failure — a partial read, a rejected parse, a failed
+   ingestion, or any other failed attempt in the current generation and epoch —
+   is `degraded`.
 6. Otherwise a successful completed check is `healthy`.
 
 A failed attempt before any successful check is `degraded` when the attempt
