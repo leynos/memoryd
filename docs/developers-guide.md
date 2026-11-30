@@ -1135,7 +1135,7 @@ additional reasons are retained alongside it.
 | 2     | Source is disabled, or access is denied                                               | `blocked`       |
 | 3     | No usable observation, invalid clock, or a periodic success with no verifiable anchor | `unknown`       |
 | 4     | Periodic success is older than its deadline                                           | `stale`         |
-| 5     | Current partial read, parse, or ingestion failure                                     | `degraded`      |
+| 5     | Current usable failure: partial read, rejected parse, or failed ingestion             | `degraded`      |
 | 6     | Successful completed check                                                            | `healthy`       |
 
 _Table 5: Source-health precedence, in evaluation order._

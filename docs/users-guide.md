@@ -317,7 +317,7 @@ source looks exactly like a quiet world.
 | State           | Means                                                                                    |
 | --------------- | ---------------------------------------------------------------------------------------- |
 | `healthy`       | The last completed check succeeded and, for a scheduled source, is not past its deadline |
-| `stale`         | The last scheduled check succeeded, but it is now older than its deadline                |
+| `stale`         | The last successful check is now older than its deadline                                 |
 | `degraded`      | The current attempt partly failed, or a source with no success keeps failing             |
 | `blocked`       | The source is disabled, or Memoryd cannot access it                                      |
 | `misconfigured` | The configured freshness policy is invalid                                               |

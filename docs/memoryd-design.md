@@ -742,7 +742,7 @@ CREATE TABLE source_observation (
   health_epoch INTEGER NOT NULL,
   health_revision INTEGER NOT NULL,
   outcome TEXT NOT NULL,
-  check_started_at TEXT NOT NULL,
+  check_started_at TEXT,
   captured_at TEXT NOT NULL,
   parsed_record_count INTEGER,
   skipped_record_count INTEGER,
@@ -934,9 +934,11 @@ constraints on the outline follow from it and bind the migrations that roadmap
   `(tenant_id, workspace_id)` foreign key is added with the registry in 2.2.4.
   Until then, no migration may reference a table it cannot create.
 - Each observation and snapshot is keyed by tenant, source, source generation,
-  and health epoch, with a monotonically increasing health revision. The
-  evidence cursor and accepted-batch sequence are not part of that key and are
-  not advanced by a health write.
+  and health epoch, with a monotonically increasing health revision.
+  `check_started_at` is nullable: a success whose anchor was lost across a
+  restart is retained and reported as `unknown`, never given a fabricated start
+  time. The evidence cursor and accepted-batch sequence are not part of that
+  key and are not advanced by a health write.
 - The snapshot's `(tenant_id, source_id, workspace_id, source_generation)`
   reference must resolve to one registry entry. A cross-tenant reference is a
   rejection, not a repair.
@@ -990,9 +992,9 @@ failure this substrate exists to prevent.
 An observation is a bounded report of one attempted check. It says a check
 started, what the adapter saw, and how it ended. It is not evidence, does not
 create a `source_session`, and does not move an ingestion cursor. Empty
-successful checks are healthy within their policy and disclose zero new
-records; a source that never reported is `unknown`. An evidence count alone
-never changes health.
+successful checks are healthy within their policy and make no evidence-yield
+claim; a source that never reported is `unknown`. An evidence count alone never
+changes health.
 
 Health reception is independent of ingestion acceptance. Only
 [ADR 007](adrs/adr-0007-standard-conversation-ingestion-port.md)'s durable
@@ -1047,7 +1049,7 @@ status.
 | 2     | Disabled or inaccessible source                                            | `blocked`       |
 | 3     | No usable observation, invalid clock, or a periodic success with no anchor | `unknown`       |
 | 4     | Expired periodic success                                                   | `stale`         |
-| 5     | Current partial read, parse, or ingestion failure                          | `degraded`      |
+| 5     | Current usable failure: partial read, rejected parse, or failed ingestion  | `degraded`      |
 | 6     | Successful completed check                                                 | `healthy`       |
 
 _Table 6: Source-health precedence._
