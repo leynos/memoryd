@@ -388,14 +388,14 @@ from a running daemon.
 
 Health bookkeeping is separate from ingestion bookkeeping: recording a health
 result never advances your ingestion cursor or changes accepted batches, and
-re-enabling a source for health purposes does not reset ingestion position or
-reopen purged scope. Disabling and re-enabling a source, or handing monitoring
-to a different collector, invalidates earlier health results: it reports
-`unknown` until a fresh check arrives, and a delayed report from before the
-change is discarded. For a scheduled source the same applies after a restart
-that lost the check start, while an on-demand source has no anchor to lose.
-Health times are taken when a check starts, so a slow delivery cannot make an
-old result look current.
+re-enabling a source does not reset ingestion position or reopen purged scope.
+Disabling and re-enabling a source, or handing monitoring to a different
+collector, invalidates earlier health results: it reports `unknown` until a
+fresh check arrives unless `misconfigured` or `blocked` applies, a failed fresh
+check reports `degraded`, and a delayed pre-change report is discarded. A
+scheduled source behaves the same after a restart that lost the check start; an
+on-demand one has no anchor to lose. Health times are taken at check start, so
+slow delivery cannot make an old result look current.
 
 ## Generated Tooling
 
