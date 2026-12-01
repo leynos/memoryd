@@ -391,7 +391,7 @@ result never advances your ingestion cursor or changes accepted batches, and
 re-enabling a source does not reset ingestion position or reopen purged scope.
 Disabling and re-enabling a source, or handing monitoring to a different
 collector, invalidates earlier health results: it reports `unknown` until a
-fresh check arrives unless `misconfigured` or `blocked` applies, a failed fresh
+fresh check arrives unless a higher-precedence state applies, a usable failed
 check reports `degraded`, and a delayed pre-change report is discarded. A
 scheduled source behaves the same after a restart that lost the check start; an
 on-demand one has no anchor to lose. Health times are taken at check start, so
