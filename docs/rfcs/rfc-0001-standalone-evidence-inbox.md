@@ -125,7 +125,9 @@ The logical entities are:
 - `source_session`
 - `source_cursor`
 - `source_registry`
+- `source_observation`
 - `source_health_snapshot`
+- `source_health_reason`
 - `raw_event`
 - `raw_span`
 - `ingest_job`
@@ -136,6 +138,14 @@ The logical entities are:
 
 The exact SQL dialect depends on the selected store, but the logical contract
 is normative. The primary design document contains the schema outline.
+
+[ADR 008](../adrs/adr-0008-source-health-and-coverage-foundation.md) is the
+normative record for the source-health entities among these tables:
+`source_registry`, `source_observation`, `source_health_snapshot`, and
+`source_health_reason`. It fixes their tenant, workspace, generation, health
+epoch, revision, freshness, and status semantics, and it separates health
+receipt from the ingestion cursor and accepted-batch sequence this RFC
+describes. This RFC defers to that ADR rather than restating the contract.
 
 ### Event kinds
 

@@ -118,14 +118,32 @@ and RFC 0006.
     Profiles and Compatibility and migration headings.
   - Success: the MCP crate can reject out-of-scope tools deliberately rather
     than accidentally omitting required v1 behaviour.
-- [ ] 1.1.5. Confirm the source-health foundation needed for observe mode.
+- [x] 1.1.5. Confirm the source-health foundation needed for observe mode.
   - Requires 1.1.3.
   - Confirm source registry entries, source-health snapshots, status values,
     freshness defaults, tenant scoping, and health-report exposure. Leave full
     post-1.0 coverage expectations and omission alerts in RFC 0006.
-  - See memoryd-design.md §§4, 7, and 15, RFC 0001 §6, and ADR 008.
-  - Success: evidence capture can distinguish missing source observations from
-    genuinely absent evidence before projection work starts.
+  - Decided: ADR 008 is accepted with the seven named types, ordered
+    observations, immutable snapshots, and six statuses evaluated in a fixed
+    precedence. Observation success is defined separately from evidence yield,
+    cursor advancement, and coverage, so an empty successful check and a source
+    that never reported stay distinguishable. Health revisions and health
+    epochs are separate from ADR 007 ingestion identity, so a health write
+    never advances the evidence cursor or the accepted-batch sequence. The
+    freshness default is 300 seconds for enabled periodic Codex, Claude, and
+    Axinite pull checks and on-demand for Corbusier push, Axinite outbox, and
+    manual imports, with validated positive-whole-second overrides. Reports
+    join from the registry, are tenant- and workspace-authorized, paginated,
+    and free of locators, credentials, and transcript content.
+  - See the [ExecPlan](execplans/1-1-5-confirm-source-health-foundation.md),
+    [memoryd-design.md](memoryd-design.md) §§4, 7, 7.1, 12, 15, and 17, RFC
+    0001 §6, and
+    [ADR 008](adrs/adr-0008-source-health-and-coverage-foundation.md).
+  - Success: evidence capture can distinguish a missing source observation from
+    a successful check that found no new evidence, before projection work
+    starts. Neither outcome claims proven absence. Storage, collector
+    diagnostics, the `memory_health` surface, and the formal classifier kernel
+    remain roadmap 2.1.5, 2.3.3, 2.4.2, and 2.4.3.
 - [ ] 1.1.6. Record the postponed decision ledger.
   - Requires 1.1.1-1.1.5.
   - Explicitly move Oxigraph fallback policy to 5.1, Axinite write-back policy
@@ -294,10 +312,10 @@ adapter and replay path. See memoryd-design.md §7 and RFC 0001.
 - [ ] 2.1.1. Implement evidence inbox migrations and repository APIs.
   - Requires 1.1.1, 1.2.6, 1.2.7, and 1.2.8.
   - Cover `source_session`, `source_cursor`, `raw_event`, `raw_span`,
-    `source_registry`, `source_health_snapshot`, `ingest_job`,
-    `projection_state`, and `audit_log`. Add `projection_activity` and
-    `recall_audit` migrations in the projection and recall slices that first
-    use them.
+    `source_registry`, `source_observation`, `source_health_snapshot`,
+    `source_health_reason`, `ingest_job`, `projection_state`, and `audit_log`.
+    Add `projection_activity` and `recall_audit` migrations in the projection
+    and recall slices that first use them.
   - Include `tenant_id` on tenant-owned rows and tenant-scoped uniqueness for
     idempotency keys, source sessions, workspace-owned names, and audit
     records.
@@ -328,13 +346,20 @@ adapter and replay path. See memoryd-design.md §7 and RFC 0001.
     workspace, target, decision, reason, and timestamp.
 - [ ] 2.1.5. Implement source registry and source-health repository APIs.
   - Requires 2.1.1 and 2.1.2.
-  - Store configured source entries, health snapshots, freshness expectations,
-    last successful discovery, last read, last parse, cursor update, lag, and
-    normalized error codes inside the caller's tenant context.
-  - See memoryd-design.md §§4, 7, 12, and 15, RFC 0001 §6, and ADR 008.
+  - Store configured source entries, ordered observations, health snapshots,
+    health-only revisions and epochs, freshness policy and anchors, last
+    successful discovery, read, and parse, cursor update, lag, skip and
+    redaction counts, and normalized reason codes inside the caller's tenant
+    context.
+  - Implement the pure classifier and its substantive Verus proof, the
+    property histories behind it, and the numeric report and reason limits the
+    runtime enforces. Health writes must not advance the evidence cursor or the
+    accepted-batch sequence.
+  - See memoryd-design.md §§4, 7, 7.1, 12, and 15, RFC 0001 §6, and ADR 008.
   - Success: adapters can report healthy, stale, blocked, misconfigured,
     degraded, and unknown source states without exposing provider-specific
-    structures to application services.
+    structures to application services, and the classifier's scope, ageing,
+    and ordering lemmas pass their proof target alongside repository tests.
 
 ### 2.2. Capture provider evidence through bounded adapters
 

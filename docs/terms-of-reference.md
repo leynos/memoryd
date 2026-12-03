@@ -359,6 +359,18 @@ contract: one canonical delta, three ports, and the push, batch, retry, cursor,
 correction, and reporting rules. It settles shared semantics only; executable
 normalization, exact encodings, and provider-version fixtures remain later work.
 
+[ADR 008](adrs/adr-0008-source-health-and-coverage-foundation.md) accepts the
+source-health foundation that observe mode needs: a tenant-scoped source
+registry, ordered observations, immutable snapshots, six statuses with a total
+precedence order, a 300-second product freshness default for enabled periodic
+Codex, Claude, and Axinite pull checks with on-demand defaults for Corbusier
+push, Axinite outbox, and manual imports, an explicit policy requirement for
+unknown providers, and registry-joined paginated reporting. It keeps coverage
+expectations and omission scoring post-1.0 in
+[RFC 0006](rfcs/rfc-0006-epistemic-health-empiricism-falsification-and-semirings.md);
+scheduling, storage, collector diagnostics, MCP exposure, and the formal
+kernel remain roadmap 1.2.1, 2.1.5, 2.3.3, and 2.4.2–2.4.3.
+
 [ADR 016](adrs/adr-0016-minimum-public-mcp-tool-set.md) resolves the first
 public MCP question. Seven tools are required for release 0.1: `memory_store`,
 `memory_recall`, `memory_retract`, `memory_sessions`, `memory_import_session`,

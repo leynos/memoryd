@@ -285,6 +285,118 @@ call reports an unavailable Qdrant or Ollama without failing and distinguishes
 not-configured from failed. Absent graph or theme services are reported as not
 configured, never as a startup requirement or as working functionality.
 
+## Source health (planned)
+
+Source health is accepted policy in
+[ADR 008](adrs/adr-0008-source-health-and-coverage-foundation.md) but is **not
+yet implemented**: the daemon and collector do not register sources, record
+observations, or report health. This section describes the behaviour to expect
+once roadmap items 1.2, 2.1, 2.3, and 2.4 land.
+
+### Why a healthy source is not proof that nothing happened
+
+Memoryd separates two questions that are easy to confuse: was the source
+observed, and was there anything worth remembering? A successful check that
+finds nothing new is healthy, provided no higher-precedence state applies and,
+for a scheduled source, it is still within its freshness deadline. A configured
+source that has never been checked is unknown unless a higher-precedence state
+such as `misconfigured` or `blocked` applies, and never healthy. Neither
+outcome says anything about evidence outside the observed scope and time, and a
+report never claims an evidence-yield count or coverage.
+
+This distinction is the point of the feature: without it, a silent or broken
+source looks exactly like a quiet world.
+
+### The six states
+
+| State           | Means                                                                                    |
+| --------------- | ---------------------------------------------------------------------------------------- |
+| `healthy`       | The last completed check succeeded and, for a scheduled source, is not past its deadline |
+| `stale`         | The last successful check is now older than its deadline                                 |
+| `degraded`      | The current attempt failed or partly failed, or a source with no success keeps failing   |
+| `blocked`       | The source is disabled, or Memoryd cannot access it                                      |
+| `misconfigured` | The configured freshness policy is invalid                                               |
+| `unknown`       | There is no usable check yet, the clock is unreliable, or a required time is missing     |
+
+*Table 1: Source-health states.*
+
+When more than one applies, the precedence order is `misconfigured`, then
+`blocked`, then `unknown`, then `stale`, then `degraded`, then `healthy`: a
+disabled source reports `blocked` even if it was also stale, and an invalid
+configuration reports `misconfigured` before anything else. A source can carry
+extra reasons alongside its main state, so a stale source can also report a
+recent parse failure.
+
+### Scheduled and on-demand sources
+
+Enabled Codex, Claude, and Axinite pull checks are scheduled by default with a
+300-second deadline: a Memoryd default, not a provider promise, which you can
+override per source with a positive whole number of seconds. `0` or a negative
+value is a configuration error, not a way to disable checking. Corbusier push,
+Axinite outbox push, and manual imports are on-demand, so nothing about them
+becomes stale from silence alone; healthy means only that the last attempt
+succeeded, and ongoing freshness is reported as unassessed. For a scheduled
+source, its interval plus a completion allowance must fit inside the deadline:
+600 with 300 can never keep up and is misconfigured, while a 660 deadline with
+600 plus 60 is valid.
+
+### What a report contains
+
+`memory_health`, named in [MCP tool surface](#mcp-tool-surface-planned) and
+selected for release 0.1 by
+[ADR 016](adrs/adr-0016-minimum-public-mcp-tool-set.md), is the read surface;
+source health is one section of it, separate from daemon liveness and
+dependency health.
+
+A report is evaluated at a stated time and lists the configured sources you are
+authorized to see, whether or not they have ever reported: identity and kind,
+workspace, enabled state, status, reasons, freshness policy and age, last
+successful discovery, read, and parse times, measured lag, and counts of
+skipped or redacted records. Listings are bounded and paginated after
+authorization in a deterministic order, so a large registry spans several
+pages; the first page is not the whole answer. It never contains file paths,
+credentials, provider error text, or transcript content, and skipped records
+appear as a count rather than a list.
+
+A report keeps two conditions distinct on its own: no configured source, and a
+configured source that was never observed. Whether any *matching* evidence
+exists is a separate question that only an evidence search can answer, so a
+health report never claims it. A read failure is reported as an error; it is
+never turned into an empty or healthy answer.
+
+### Worked examples
+
+These use abstract times in seconds and illustrate the contract, not output
+from a running daemon.
+
+- **Quiet but healthy.** A Codex source started a check at time 100 and found
+  no new evidence. Age runs from that check start, so at time 400 it reports
+  `healthy` with age exactly 300 and no evidence-yield claim; at 401 it reports
+  `stale`.
+- **Never observed.** A configured source not yet checked reports `unknown`
+  with reason `not_observed` at time 400 — not healthy, and not "no evidence".
+- **Stale plus a fault.** The quiet source's check started at time 100, then a
+  partial parse occurs at 401. It reports `stale` with a parse-failure reason:
+  precedence sets the state and the reason survives alongside it.
+- **Degraded, then recovered.** A source that fails before it ever succeeds
+  reports `degraded` with unknown freshness, then returns to `healthy` after a
+  complete success.
+- **Blocked.** A disabled source stays visible and reports `blocked` with a
+  disabled reason rather than disappearing.
+
+### Restart, re-enable, and delayed reports
+
+Health bookkeeping is separate from ingestion bookkeeping: recording a health
+result never advances your ingestion cursor or changes accepted batches, and
+re-enabling a source does not reset ingestion position or reopen purged scope.
+Disabling and re-enabling a source, or handing monitoring to a different
+collector, invalidates earlier health results: it reports `unknown` until a
+fresh check arrives unless a higher-precedence state applies, a usable failed
+check reports `degraded`, and a delayed pre-change report is discarded. A
+scheduled source behaves the same after a restart that lost the check start; an
+on-demand one has no anchor to lose. Health times are taken at check start, so
+slow delivery cannot make an old result look current.
+
 ## Generated Tooling
 
 Generated projects use Rust 2024, a pinned nightly toolchain, strict lint
