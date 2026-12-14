@@ -5,7 +5,6 @@ edition = "2024"
 description = "A daemon to look after your memories"
 license = "ISC"
 repository = "https://github.com/leynos/memoryd"
-homepage = "https://github.com/leynos/memoryd"
 readme = "README.md"
 keywords = ["memory", "rag", "daemon", "agents", "knowledgegraph"]
 categories = ["artificial-intelligence"]
