@@ -30,7 +30,8 @@ jobs:
       paths: "src/"
       extra-args: "--all-features"
       install-mold: "true"
-      shard-count: 4
+      # One source file: a single shard is enough.
+      shard-count: 1
 
   # Raise an issue when a scheduled run fails, and comment on it while it stays
   # open. Only failed runs join the concurrency group, so that a passing run
